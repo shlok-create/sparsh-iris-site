@@ -195,7 +195,7 @@
 
   async function connectToBoard() {
     if (!("serial" in navigator)) {
-      scanStatus.textContent = "USB serial is unavailable. Open this page in Chrome or Edge on localhost.";
+      scanStatus.textContent = "USB serial is unavailable. Use Chrome or Edge on this HTTPS page or localhost.";
       return;
     }
     connectButton.disabled = true;
