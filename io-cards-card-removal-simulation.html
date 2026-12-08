@@ -1,0 +1,547 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1220">
+  <title>Sparsh Iris - Card Removal Simulation</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --bg: #0b1220;
+      --panel: #111b2c;
+      --line: rgba(159, 181, 211, .13);
+      --muted: #91a1b8;
+      --text: #edf4ff;
+      --teal: #4de0c1;
+      --gold: #f2c879;
+      --red: #ff8291;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(ellipse at 50% -18%, rgba(77, 224, 193, .12), transparent 42%),
+        radial-gradient(ellipse at 0% 40%, rgba(52, 94, 151, .16), transparent 38%),
+        radial-gradient(ellipse at 100% 100%, rgba(37, 130, 116, .11), transparent 34%),
+        var(--bg);
+      color: var(--text);
+    }
+    button, input { font: inherit; }
+    button { color: inherit; }
+    button:focus-visible { outline: 2px solid var(--teal); outline-offset: 3px; }
+    .shell { max-width: 1320px; margin: auto; padding: 28px 34px 30px; }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 28px;
+      padding: 13px 16px; border: 1px solid var(--line); border-radius: 17px;
+      background: rgba(15, 25, 41, .68); box-shadow: 0 12px 36px rgba(0, 0, 0, .12);
+      backdrop-filter: blur(14px);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-mark {
+      width: 48px; height: 48px; border-radius: 15px; display: grid; place-items: center;
+      background: linear-gradient(145deg, #1d8f85, #155b70); color: #d7fff6;
+      box-shadow: 0 8px 26px rgba(34, 178, 157, .24);
+    }
+    .brand-mark svg { width: 25px; }
+    .brand-name { font-weight: 750; letter-spacing: -.03em; font-size: 20px; }
+    .brand-caption { color: var(--muted); font-size: 11px; margin-top: 2px; letter-spacing: .08em; text-transform: uppercase; }
+    .top-actions { display: flex; align-items: center; gap: 12px; }
+    .status, .demo-badge { display: inline-flex; align-items: center; gap: 9px; border: 1px solid var(--line); border-radius: 11px; padding: 11px 14px; background: rgba(17, 27, 44, .78); font-size: 12px; }
+    .status { color: #c2d0e3; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--teal); box-shadow: 0 0 12px currentColor; }
+    .demo-badge { color: #f5d99e; background: rgba(242, 200, 121, .08); font-size: 10px; font-weight: 750; letter-spacing: .1em; white-space: nowrap; }
+    .intro { margin: 0 0 22px; }
+    .eyebrow { color: var(--teal); letter-spacing: .14em; text-transform: uppercase; font-size: 10px; font-weight: 700; }
+    h1 { font-size: clamp(25px, 3vw, 35px); letter-spacing: -.045em; margin: 9px 0 7px; }
+    .intro p { color: var(--muted); font-size: 13px; margin: 0; line-height: 1.55; }
+    .shell:not(.unlocked) .intro { text-align: center; }
+    .layout { display: grid; grid-template-columns: minmax(340px, .92fr) minmax(520px, 1.55fr); gap: 18px; align-items: stretch; }
+    .shell:not(.unlocked) .layout { grid-template-columns: minmax(0, 560px); justify-content: center; }
+    .shell.unlocked .intro, .shell.unlocked .access-panel { display: none; }
+    .shell.unlocked .layout { grid-template-columns: minmax(0, 1fr); }
+    .panel { border: 1px solid var(--line); background: linear-gradient(155deg, rgba(20, 32, 51, .96), rgba(15, 25, 41, .96)); border-radius: 17px; box-shadow: 0 22px 65px rgba(0, 0, 0, .18); }
+    .access-panel { padding: 22px; display: flex; flex-direction: column; min-height: 590px; }
+    .panel-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .panel-heading h2 { font-size: 14px; margin: 0; font-weight: 700; }
+    .tag { font-size: 10px; padding: 6px 9px; border-radius: 8px; color: #a9bad0; background: #1c2a40; letter-spacing: .04em; }
+    .card-visual {
+      position: relative; isolation: isolate; overflow: hidden; min-height: 215px; margin: 18px 0 14px; padding: 25px;
+      border: 1px solid rgba(114, 214, 203, .28); border-radius: 20px;
+      background: radial-gradient(circle at 85% 20%, rgba(77, 224, 193, .12), transparent 28%),
+        linear-gradient(125deg, rgba(27, 113, 110, .68), rgba(30, 55, 85, .96) 58%, rgba(37, 52, 79, .94));
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 16px 38px rgba(0, 0, 0, .2);
+      transition: opacity .2s ease;
+    }
+    .card-visual:after {
+      content: ""; position: absolute; z-index: -1; width: 270px; height: 270px; border-radius: 50%; right: -75px; top: -125px;
+      border: 1px solid rgba(177, 251, 233, .2); box-shadow: 0 0 0 22px rgba(177, 251, 233, .03), 0 0 0 48px rgba(177, 251, 233, .025);
+    }
+    .card-visual.absent { filter: saturate(.55); }
+    .chip { display: grid; place-items: center; width: 54px; height: 44px; border-radius: 10px; border: 1px solid rgba(232, 255, 249, .46); color: #d7fff3; background: rgba(255,255,255,.08); }
+    .chip svg { width: 30px; }
+    .card-title { font-size: 24px; font-weight: 750; margin-top: 27px; letter-spacing: -.03em; }
+    .card-sub { color: #c1dddd; font-size: 13px; line-height: 1.55; margin-top: 8px; }
+    .card-presence { position: absolute; top: 17px; right: 18px; display: flex; align-items: center; gap: 7px; color: #d2ddec; font-size: 9px; letter-spacing: .06em; text-transform: uppercase; }
+    .presence-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--gold); }
+    .card-presence.present .presence-dot { background: var(--teal); box-shadow: 0 0 10px rgba(77, 224, 193, .65); }
+    .simulation-controls { display: flex; flex-wrap: wrap; gap: 9px; margin: 0 0 14px; }
+    .button { border: 1px solid var(--line); border-radius: 9px; padding: 10px 13px; cursor: pointer; font-size: 11px; font-weight: 700; transition: .15s ease; }
+    .button:hover:not(:disabled) { transform: translateY(-1px); }
+    .button:disabled { opacity: .45; cursor: not-allowed; }
+    .button.primary { flex: 1 1 130px; border-color: transparent; color: #062b2b; background: var(--teal); }
+    .button.primary:hover:not(:disabled) { background: #79ecd2; }
+    .button.secondary { color: #d0dced; background: #1d2b40; }
+    .flow { display: grid; gap: 7px; }
+    .flow-row { display: flex; align-items: center; gap: 10px; min-height: 38px; padding: 6px 9px; border: 1px solid transparent; border-radius: 10px; background: rgba(255,255,255,.025); color: #aab8ca; font-size: 11px; }
+    .flow-number { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 7px; background: #1b2b41; color: #91a5bd; font-size: 10px; font-weight: 700; }
+    .flow-row.active { border-color: rgba(77, 224, 193, .2); background: rgba(77, 224, 193, .06); color: #eef7ff; }
+    .flow-row.active .flow-number { color: #062b2b; background: var(--teal); }
+    .flow-row.done .flow-number { color: #a6f1dc; background: rgba(77, 224, 193, .14); }
+    .divider { height: 1px; margin: 14px 0; background: var(--line); }
+    .stage-title { margin: 0 0 5px; font-size: 15px; font-weight: 700; }
+    .stage-description { margin: 0 0 12px; color: var(--muted); font-size: 11px; line-height: 1.55; }
+    .message { min-height: 18px; margin-top: 8px; color: var(--red); font-size: 11px; }
+    .helper { margin-top: auto; padding-top: 10px; color: #7788a0; font-size: 10px; line-height: 1.5; }
+    .records-panel { display: none; padding: 24px; min-height: 590px; }
+    .shell.unlocked .records-panel { display: block; }
+    .records-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .records-top h2 { margin: 0; font-size: 14px; }
+    .records-actions { display: flex; align-items: center; gap: 9px; }
+    .welcome { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin: 16px 0; padding: 14px 16px; border: 1px solid rgba(77, 224, 193, .17); border-radius: 12px; background: linear-gradient(105deg, rgba(25, 101, 94, .3), rgba(24, 43, 64, .55)); }
+    .welcome-label { color: #8eacbd; font-size: 10px; }
+    .welcome-name { margin-top: 3px; font-size: 19px; font-weight: 700; }
+    .welcome-note { margin-top: 4px; color: #a4b8c5; font-size: 10px; }
+    .shield { width: 35px; height: 35px; display: grid; place-items: center; border-radius: 10px; color: var(--teal); background: rgba(77, 224, 193, .11); }
+    .shield svg { width: 18px; }
+    .category-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 0 0 9px; }
+    .category-head h3 { margin: 0; color: #c6d3e2; font-size: 11px; }
+    .categories { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+    .category { min-height: 64px; padding: 9px; border: 1px solid var(--line); border-radius: 11px; background: rgba(14, 24, 39, .75); text-align: left; cursor: pointer; }
+    .category:hover, .category.selected { border-color: rgba(77, 224, 193, .5); background: rgba(25, 72, 75, .35); }
+    .category:disabled { cursor: default; opacity: 1; }
+    .category:disabled:hover { border-color: var(--line); background: rgba(14, 24, 39, .75); }
+    .category-number { display: block; margin-bottom: 6px; color: var(--teal); font-size: 10px; font-weight: 750; }
+    .category-name { color: #c9d5e4; font-size: 11px; line-height: 1.3; }
+    .detail { min-height: 118px; margin-top: 13px; padding: 14px; border: 1px solid var(--line); border-radius: 13px; background: rgba(10, 18, 30, .65); }
+    .detail-empty { display: grid; place-items: center; min-height: 88px; color: #73849b; font-size: 11px; line-height: 1.7; text-align: center; }
+    .detail-title-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .detail-title { font-size: 14px; font-weight: 700; }
+    .record-badge { padding: 4px 6px; border-radius: 5px; color: #a9bad0; background: #1c2a40; font-size: 9px; white-space: nowrap; }
+    .detail-body { margin-top: 9px; color: #aab9ca; font-size: 12px; line-height: 1.75; }
+    .detail-body strong { color: #e0eaf6; font-weight: 600; }
+    .footer { display: flex; justify-content: space-between; gap: 10px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); color: #73849a; font-size: 9px; }
+    [hidden] { display: none !important; }
+    @media (max-width: 920px) {
+      .shell { padding: 22px 18px; }
+      .layout { grid-template-columns: 1fr; }
+      .access-panel, .records-panel { min-height: auto; }
+    }
+    @media (max-width: 560px) {
+      .shell { padding: 16px 12px 26px; }
+      .topbar { align-items: flex-start; }
+      .top-actions { flex-direction: column-reverse; align-items: flex-end; gap: 7px; }
+      .status, .demo-badge { padding: 8px 9px; font-size: 9px; }
+      .access-panel, .records-panel { padding: 16px; }
+      .card-visual { padding: 20px; }
+      .card-title { font-size: 21px; margin-top: 24px; }
+      .categories { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .footer { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <main id="shell" class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M5 5.5h9.5A2.5 2.5 0 0 1 17 8v10.5H7.5A2.5 2.5 0 0 1 5 16V5.5Z" stroke="currentColor" stroke-width="1.7"/><path d="M8 9h6M8 12h6M8 15h4M17 8h2a2 2 0 0 1 2 2v8.5h-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        </div>
+        <div><div class="brand-name">Sparsh Iris</div><div class="brand-caption">Personal records, in one place</div></div>
+      </div>
+      <div class="top-actions">
+        <div class="status"><span class="dot"></span><span>Simulation mode</span></div>
+        <button id="emergencyProfile" class="button secondary" type="button" hidden>Emergency profile</button>
+        <div class="demo-badge">SIMULATION ONLY</div>
+      </div>
+    </header>
+
+    <section class="intro">
+      <div class="eyebrow">Sparsh Iris</div>
+      <h1>Welcome</h1>
+      <p>Place a registered demo card on the reader, then use the 4×4 matrix keypad flow.</p>
+    </section>
+
+    <div id="appShell" class="layout">
+      <section class="panel access-panel" aria-label="Simulated card access">
+        <div class="panel-heading"><h2>Card access</h2><span class="tag">RC522 · NFC · DEMO</span></div>
+        <div id="cardVisual" class="card-visual absent">
+          <div class="chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M8 8a5.7 5.7 0 0 0 0 8m3-11a9.8 9.8 0 0 0 0 14m3-17a13.8 13.8 0 0 0 0 20" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></div>
+          <div id="cardPresence" class="card-presence"><span class="presence-dot"></span><span>No card present</span></div>
+          <div class="card-title">Sparsh Iris Card</div>
+          <div class="card-sub">Place a registered card here to continue.</div>
+        </div>
+        <div class="simulation-controls">
+          <button id="scanCard" class="button primary" type="button">Scan registered card</button>
+          <button id="removeCard" class="button secondary" type="button" disabled>Remove card</button>
+          <button id="reactivateCard" class="button secondary" type="button">Reactivate configured card</button>
+        </div>
+        <div class="flow" aria-label="Access steps">
+          <div id="step1" class="flow-row active"><span class="flow-number">01</span><span>Scan card</span></div>
+          <div id="step2" class="flow-row"><span class="flow-number">02</span><span>Open record cabinet</span></div>
+          <div id="step3" class="flow-row"><span class="flow-number">03</span><span>View record details</span></div>
+        </div>
+        <div class="divider"></div>
+        <div id="stageContent" aria-live="polite"></div>
+        <div class="helper">Simulation only skips password entry. Use the computer keyboard to simulate the 4×4 keypad: 1 2 3 A / 4 5 6 B / 7 8 9 C / * 0 # D. The scan button looks up its configured RFID UID. This file does not connect to hardware.</div>
+      </section>
+
+      <section class="panel records-panel" aria-label="Fictional record categories">
+        <div id="cabinetView">
+          <div class="records-top">
+            <h2>Your document vault</h2>
+            <div class="records-actions">
+              <button id="removeCardFromCabinet" class="button secondary" type="button">Remove card</button>
+              <button id="markCardLost" class="button secondary" type="button">Mark lost</button>
+              <span class="tag">KEYPAD CONTROLLED</span>
+            </div>
+          </div>
+          <div class="welcome">
+            <div><div class="welcome-label">PERSONAL PROFILE</div><div id="profileName" class="welcome-name">Welcome</div><div id="profileNote" class="welcome-note">Place a registered card to continue.</div></div>
+            <div class="shield" aria-label="Access status"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3 19 6v5.5c0 4.2-2.8 7.7-7 9.5-4.2-1.8-7-5.3-7-9.5V6l7-3Z" stroke="currentColor" stroke-width="1.6"/><path d="m9 12 2 2 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          </div>
+          <div class="category-head"><h3>CHOOSE A RECORD</h3><span id="categoryHint" class="tag">Enter number + # on matrix keypad</span></div>
+          <div id="categories" class="categories"></div>
+          <div class="footer"><span>Sparsh Iris · local records view</span><span>Fictional competition data · not valid records</span></div>
+        </div>
+        <div id="detailView" hidden>
+          <div class="records-top">
+            <h2>Record details</h2>
+            <div class="records-actions">
+              <button id="removeCardFromDetail" class="button secondary" type="button">Remove card</button>
+              <span class="tag">PRESS A TO RETURN</span>
+            </div>
+          </div>
+          <div id="detail" class="detail" aria-live="polite"></div>
+          <div class="footer"><span>Sparsh Iris · local records view</span><span>Fictional competition data · not valid records</span></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const SIMULATION_UID = "53:C6:A1:11:76:00:01";
+    const usersByUid = {
+      "53:C6:A1:11:76:00:01": "Shlok",
+      "7D:2F:FE:03": "Faazil",
+      "65:B0:FE:03": "Kritika"
+    };
+    const CARD_REMOVAL_GRACE_MS = 1500;
+    const records = [
+      { id: 1, name: "Emergency contacts", data: [["Primary contact", "Fictional Contact A"], ["Phone", "00000 00000 (fake placeholder)"], ["Backup contact", "Fictional Contact B"]] },
+      { id: 2, name: "Health details", data: [["Blood group", "Example O+ (fictional)"], ["Allergies", "Fictional: none listed"], ["Doctor", "Dr. Example"], ["Notice", "Not real medical information"]] },
+      { id: 3, name: "Parents’ numbers", data: [["Parent 1", "Fictional Parent A"], ["Phone", "00000 00000 (fake placeholder)"], ["Parent 2", "Fictional Parent B"]] },
+      { id: 4, name: "Identity", data: [["Name", "PROFILE_NAME"], ["Date of birth", "01 Jan 2000 (fictional)"], ["Address", "1 Example Street, Sample City"]] },
+      { id: 5, name: "Care notes", data: [["Instruction", "Fictional care note"], ["Language", "English (sample)"], ["Emergency action", "Contact a fictional guardian"]] },
+      { id: 6, name: "Achievements", data: [["Achievement", "Example school science fair"], ["Year", "2025 (fictional)"], ["Award", "Participant (sample)"]] },
+      { id: 7, name: "Aadhaar", data: [["Record", "FAKE - NOT VALID"], ["Number", "XXXX XXXX 0000 (fake placeholder)"], ["Notice", "Not an actual Aadhaar record"]] },
+      { id: 8, name: "Birth certificate", data: [["Holder", "PROFILE_NAME"], ["Place", "Sample City (fictional)"], ["Certificate ID", "FAKE-BC-0001"]] },
+      { id: 9, name: "Passport", data: [["Passport number", "FAKE-PASS-0001"], ["Country", "Example only"], ["Notice", "Not a valid passport"]] },
+      { id: 10, name: "Visa", data: [["Visa number", "FAKE-VISA-0001"], ["Destination", "Example country"], ["Notice", "Fictional, not valid for travel"]] },
+      { id: 11, name: "Driving licence", data: [["Licence number", "FAKE-DL-0001"], ["Class", "Example vehicle class"], ["Notice", "Not a valid licence"]] },
+      { id: 12, name: "Property", data: [["Property", "99 Example Road, Sample City"], ["Reference", "FAKE-PROP-01"], ["Notice", "Fictional property record"]] },
+      { id: 13, name: "Bank", data: [["Bank", "Example Bank (fictional)"], ["Account", "NOT A REAL ACCOUNT"], ["Notice", "No banking details stored"]] },
+      { id: 14, name: "Education", data: [["School", "Example High School (fictional)"], ["Grade", "Class 10 (sample)"], ["Student ID", "FAKE-STU-014"], ["Achievement", "Example science fair participant"]] },
+      { id: 15, name: "Insurance", data: [["Provider", "Example Assurance (fictional)"], ["Policy", "FAKE-POLICY-001"], ["Notice", "Not an active insurance policy"]] },
+      { id: 16, name: "Other", data: [["Record", "Fictional personal note"], ["Reference", "FAKE-OTHER-001"], ["Notice", "Example data only"]] }
+    ];
+    const state = {
+      stage: "scan",
+      stageBeforeRemoval: "",
+      cardPresent: false,
+      cardUid: "",
+      userName: "",
+      categoryInput: "",
+      selection: "",
+      message: "",
+      removalTimer: null,
+      deactivatedUids: new Set()
+    };
+    const shell = document.getElementById("shell");
+    const appShell = document.getElementById("appShell");
+    const cardVisual = document.getElementById("cardVisual");
+    const cardPresence = document.getElementById("cardPresence");
+    const stageContent = document.getElementById("stageContent");
+    const categoriesEl = document.getElementById("categories");
+    const detailEl = document.getElementById("detail");
+    const cabinetView = document.getElementById("cabinetView");
+    const detailView = document.getElementById("detailView");
+    const profileName = document.getElementById("profileName");
+    const profileNote = document.getElementById("profileNote");
+
+    function renderFlow() {
+      const currentStage = state.stage === "locking" ? state.stageBeforeRemoval : state.stage;
+      const currentStep = currentStage === "scan" ? 1 : currentStage === "category" ? 2 : 3;
+      [1, 2, 3].forEach((number) => {
+        const row = document.getElementById("step" + number);
+        row.classList.toggle("active", currentStep === number);
+        row.classList.toggle("done", number < currentStep);
+      });
+    }
+
+    function renderRecordViews() {
+      cabinetView.hidden = state.stage === "detail";
+      detailView.hidden = state.stage !== "detail";
+    }
+
+    function renderCardPresence() {
+      cardVisual.classList.toggle("absent", !state.cardPresent);
+      cardPresence.classList.toggle("present", state.cardPresent);
+      cardPresence.lastElementChild.textContent = state.cardPresent ? "Card present · " + state.userName : "No card present";
+      document.getElementById("scanCard").disabled = state.cardPresent;
+      document.getElementById("removeCard").disabled = !state.cardPresent;
+    }
+
+    function renderCategories() {
+      categoriesEl.replaceChildren();
+      records.forEach((record) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "category" + (state.selection === String(record.id) ? " selected" : "");
+        button.disabled = true;
+        button.setAttribute("aria-label", record.id + " " + record.name);
+        button.dataset.record = String(record.id);
+        const number = document.createElement("span");
+        number.className = "category-number";
+        number.textContent = String(record.id).padStart(2, "0");
+        const name = document.createElement("span");
+        name.className = "category-name";
+        name.textContent = record.name;
+        button.append(number, name);
+        categoriesEl.append(button);
+      });
+
+    }
+
+    function renderDetail() {
+      const selected = records.find((record) => record.id === Number(state.selection));
+      if (!selected) {
+        detailEl.innerHTML = '<div class="detail-empty">No record selected.</div>';
+        return;
+      }
+      detailEl.innerHTML = '<div class="detail-title-row"><span class="detail-title"></span><span class="record-badge">FAKE</span></div><div class="detail-body"></div>';
+      detailEl.querySelector(".detail-title").textContent = String(selected.id).padStart(2, "0") + " · " + selected.name;
+      const body = detailEl.querySelector(".detail-body");
+      selected.data.forEach(([label, originalValue]) => {
+        const value = originalValue === "PROFILE_NAME" ? state.userName : originalValue;
+        const row = document.createElement("div");
+        const strong = document.createElement("strong");
+        strong.textContent = label + ": ";
+        row.append(strong, document.createTextNode(value));
+        body.append(row);
+      });
+    }
+
+    function renderStage() {
+      renderFlow();
+      if (state.stage === "scan") {
+        stageContent.innerHTML = '<h3 class="stage-title">Sparsh Iris · Welcome</h3><p class="stage-description">Place your registered card on the reader to continue.</p><div id="stageMessage" class="message" role="status">' + (state.message || "Waiting for a card...") + '</div>';
+      } else if (state.stage === "category") {
+        stageContent.innerHTML = '<h3 class="stage-title">Welcome, ' + state.userName + '</h3><p class="stage-description">Enter a record number on the 4×4 keypad, then press #. Press D to log out.</p><div id="stageMessage" class="message" role="status">' + state.message + '</div>';
+      } else if (state.stage === "detail") {
+        stageContent.innerHTML = '<h3 class="stage-title">Record details</h3><p class="stage-description">Press A on the keypad to return to the cabinet, or D to log out.</p>';
+      } else if (state.stage === "locking") {
+        stageContent.innerHTML = '<h3 class="stage-title">Session locked</h3><p class="stage-description">The card was removed, so records are hidden.</p><div class="message" role="status">Re-place the same card within 1.5 seconds to resume, or wait to return home.</div>';
+      }
+    }
+
+    function showMessage(message) {
+      state.message = message;
+      const element = document.getElementById("stageMessage");
+      if (element) element.textContent = message;
+    }
+
+    function resetDemo() {
+      if (state.removalTimer) clearTimeout(state.removalTimer);
+      state.removalTimer = null;
+      state.cardPresent = false;
+      state.cardUid = "";
+      state.userName = "";
+      state.categoryInput = "";
+      state.selection = "";
+      state.message = "";
+      state.stage = "scan";
+      shell.classList.remove("unlocked");
+      document.getElementById("emergencyProfile").hidden = true;
+      profileName.textContent = "Welcome";
+      profileNote.textContent = "Place a registered card to continue.";
+      renderCardPresence();
+      renderCategories();
+      renderRecordViews();
+      renderStage();
+    }
+
+    function scanCard(uid) {
+      if (state.cardPresent) return;
+      const cardUid = uid.trim().toUpperCase();
+      const name = usersByUid[cardUid];
+      if (!name) {
+        showMessage("Card not registered.");
+        return;
+      }
+      if (state.deactivatedUids.has(cardUid)) {
+        state.message = "This card is marked lost or deactivated.";
+        state.stage = "scan";
+        shell.classList.remove("unlocked");
+        renderCardPresence();
+        renderRecordViews();
+        renderStage();
+        return;
+      }
+      if (state.removalTimer) {
+        clearTimeout(state.removalTimer);
+        state.removalTimer = null;
+        if (cardUid === state.cardUid) {
+          state.stage = state.stageBeforeRemoval;
+        } else {
+          state.stage = "scan";
+          state.categoryInput = "";
+          state.selection = "";
+          state.cardUid = "";
+          state.userName = "";
+          shell.classList.remove("unlocked");
+        }
+      }
+      if (state.stage === "scan") {
+        state.cardUid = cardUid;
+        state.userName = name;
+        state.categoryInput = "";
+        state.selection = "";
+        state.message = "";
+        state.stage = "category";
+      }
+      state.cardPresent = true;
+      shell.classList.toggle("unlocked", state.stage === "category" || state.stage === "detail");
+      renderCardPresence();
+      if (state.stage === "category" || state.stage === "detail") {
+        profileName.textContent = "Welcome, " + state.userName;
+        profileNote.textContent = "Fictional sample details · not real records.";
+        document.getElementById("emergencyProfile").hidden = false;
+        renderCategories();
+        renderDetail();
+      }
+      renderRecordViews();
+      renderStage();
+    }
+
+    function removeCard() {
+      if (!state.cardPresent) return;
+      state.cardPresent = false;
+      renderCardPresence();
+      if (state.stage === "scan") return;
+      state.stageBeforeRemoval = state.stage;
+      state.stage = "locking";
+      shell.classList.remove("unlocked");
+      renderStage();
+      state.removalTimer = setTimeout(resetDemo, CARD_REMOVAL_GRACE_MS);
+    }
+
+    function markConfiguredCardLost() {
+      if (!state.cardPresent) return;
+      state.deactivatedUids.add(state.cardUid);
+      state.cardPresent = false;
+      state.stage = "scan";
+      state.categoryInput = "";
+      state.selection = "";
+      state.message = "Card marked lost. It will remain blocked until reactivated.";
+      state.userName = "";
+      shell.classList.remove("unlocked");
+      document.getElementById("emergencyProfile").hidden = true;
+      renderCardPresence();
+      renderCategories();
+      renderRecordViews();
+      renderStage();
+    }
+
+    function reactivateConfiguredCard() {
+      state.deactivatedUids.delete(SIMULATION_UID);
+      state.message = "Configured card reactivated.";
+      renderStage();
+    }
+
+    function openEmergencyProfile() {
+      if (!state.cardPresent) return;
+      state.selection = "1";
+      state.stage = "detail";
+      renderDetail();
+      renderRecordViews();
+      renderStage();
+    }
+
+    function processKey(key) {
+      if (!state.cardPresent) return;
+      if (state.stage === "detail") {
+        if (key === "A") {
+          state.stage = "category";
+          state.selection = "";
+          renderCategories();
+          renderRecordViews();
+          renderStage();
+        } else if (key === "D") {
+          resetDemo();
+        }
+        return;
+      }
+      if (state.stage !== "category") return;
+      if (key === "D") {
+        resetDemo();
+      } else if (key === "A" || key === "*") {
+        state.categoryInput = "";
+        showMessage("");
+      } else if (key >= "0" && key <= "9" && state.categoryInput.length < 2) {
+        state.categoryInput += key;
+        state.message = "";
+      } else if (key === "#" && state.categoryInput) {
+        const number = Number(state.categoryInput);
+        state.categoryInput = "";
+        if (number < 1 || number > records.length) {
+          showMessage("Choose a category from 1 to 16.");
+          return;
+        }
+        state.selection = String(number);
+        state.stage = "detail";
+        state.message = "";
+        renderDetail();
+        renderRecordViews();
+        renderStage();
+      }
+    }
+
+    window.addEventListener("keydown", (event) => {
+      if (event.repeat) return;
+      let key = event.key.length === 1 ? event.key.toUpperCase() : "";
+      if (event.key === "Enter") key = "#";
+      if ("0123456789*#ABCD".includes(key)) {
+        event.preventDefault();
+        processKey(key);
+      }
+    });
+
+    document.getElementById("scanCard").addEventListener("click", () => scanCard(SIMULATION_UID));
+    document.getElementById("removeCard").addEventListener("click", removeCard);
+    document.getElementById("removeCardFromCabinet").addEventListener("click", removeCard);
+    document.getElementById("removeCardFromDetail").addEventListener("click", removeCard);
+    document.getElementById("markCardLost").addEventListener("click", markConfiguredCardLost);
+    document.getElementById("reactivateCard").addEventListener("click", reactivateConfiguredCard);
+    document.getElementById("emergencyProfile").addEventListener("click", openEmergencyProfile);
+    profileName.textContent = "Welcome";
+    profileNote.textContent = "Place a registered card to continue.";
+    renderCardPresence();
+    renderCategories();
+    renderRecordViews();
+    renderStage();
+  </script>
+</body>
+</html>

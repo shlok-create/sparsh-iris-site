@@ -1,0 +1,774 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7fbfd">
+  <title>Sparsh Iris — UNO R4 RFID access demo</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b1220;
+      --panel: #111b2c;
+      --panel-soft: #152238;
+      --line: rgba(159, 181, 211, .13);
+      --muted: #91a1b8;
+      --text: #edf4ff;
+      --teal: #4de0c1;
+      --blue: #82aaff;
+      --gold: #f2c879;
+      --red: #ff8291;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(ellipse at 50% -18%, rgba(77, 224, 193, .12), transparent 42%),
+        radial-gradient(ellipse at 0% 40%, rgba(52, 94, 151, .16), transparent 38%),
+        radial-gradient(ellipse at 100% 100%, rgba(37, 130, 116, .11), transparent 34%),
+        var(--bg);
+      color: var(--text);
+    }
+    button, input { font: inherit; }
+    button { color: inherit; }
+    button:focus-visible, input:focus-visible { outline: 2px solid var(--teal); outline-offset: 3px; }
+    .shell { max-width: 1320px; margin: auto; padding: 28px 34px 30px; }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 28px;
+      padding: 13px 16px; border: 1px solid var(--line); border-radius: 17px;
+      background: rgba(15, 25, 41, .68); box-shadow: 0 12px 36px rgba(0, 0, 0, .12);
+      backdrop-filter: blur(14px);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-mark {
+      width: 48px; height: 48px; border-radius: 15px; display: grid; place-items: center;
+      background: linear-gradient(145deg, #1d8f85, #155b70); color: #d7fff6;
+      box-shadow: 0 8px 26px rgba(34, 178, 157, .24);
+    }
+    .brand-mark svg { width: 25px; }
+    .brand-name { font-weight: 750; letter-spacing: -.03em; font-size: 20px; }
+    .brand-caption { color: var(--muted); font-size: 11px; margin-top: 2px; letter-spacing: .08em; text-transform: uppercase; }
+    .top-actions { display: flex; align-items: center; gap: 12px; }
+    .status, .serial-button {
+      display: inline-flex; align-items: center; gap: 9px; border: 1px solid var(--line);
+      border-radius: 11px; padding: 11px 14px; background: rgba(17, 27, 44, .78); font-size: 12px;
+    }
+    .status { color: #c2d0e3; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 12px currentColor; }
+    .dot.connected { background: var(--teal); }
+    .serial-button { cursor: pointer; font-weight: 650; transition: .18s ease; }
+    .serial-button:hover { border-color: rgba(77, 224, 193, .5); background: #17273b; transform: translateY(-1px); }
+    .serial-button svg { width: 15px; color: var(--teal); }
+    .card-management {
+      position: fixed; inset: 0; z-index: 20; display: grid; place-items: center;
+      padding: 18px; background: rgba(4, 10, 18, .78); backdrop-filter: blur(8px);
+    }
+    .card-management[hidden] { display: none; }
+    .management-card {
+      width: min(560px, 100%); border: 1px solid var(--line); border-radius: 18px;
+      background: #111b2c; padding: 20px; box-shadow: 0 24px 70px #0009;
+    }
+    .management-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .management-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 16px; }
+    .management-grid label { display: grid; gap: 6px; color: #aab8ca; font-size: 10px; }
+    .management-grid input, .management-grid select {
+      width: 100%; border: 1px solid var(--line); border-radius: 8px;
+      background: #0d1727; color: var(--text); padding: 10px; font-size: 12px;
+    }
+    .management-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    .danger { background: rgba(255, 130, 145, .12); color: #ffc1ca; border: 1px solid rgba(255, 130, 145, .35); }
+    .intro { margin: 0 0 20px; }
+    .eyebrow {
+      display: inline-flex; align-items: center; padding: 7px 11px; border: 1px solid rgba(77, 224, 193, .2);
+      border-radius: 999px; background: rgba(77, 224, 193, .07); color: var(--teal);
+      letter-spacing: .13em; text-transform: uppercase; font-size: 10px; font-weight: 750;
+    }
+    h1 { font-size: clamp(30px, 4vw, 46px); line-height: 1.08; letter-spacing: -.05em; margin: 13px 0 9px; }
+    .intro p { color: var(--muted); font-size: 14px; line-height: 1.6; margin: 0; }
+    .layout { display: grid; grid-template-columns: minmax(340px, .92fr) minmax(520px, 1.55fr); gap: 18px; align-items: stretch; }
+    .shell:not(.unlocked) .intro { text-align: center; }
+    .shell:not(.unlocked) .layout {
+      grid-template-columns: minmax(0, 560px);
+      justify-content: center;
+    }
+    .shell.unlocked .intro, .shell.unlocked .access-panel { display: none; }
+    .shell.unlocked .layout { grid-template-columns: minmax(0, 1fr); }
+    .panel {
+      border: 1px solid var(--line); background: linear-gradient(155deg, rgba(20, 32, 51, .96), rgba(15, 25, 41, .96));
+      border-radius: 20px; box-shadow: 0 22px 65px rgba(0, 0, 0, .18);
+    }
+    .access-panel { padding: 22px; display: flex; flex-direction: column; min-height: 590px; }
+    .panel-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .panel-heading h2 { font-size: 15px; margin: 0; font-weight: 700; }
+    .tag { font-size: 10px; padding: 6px 9px; border-radius: 8px; color: #a9bad0; background: #1c2a40; letter-spacing: .04em; }
+    .card-visual {
+      position: relative; isolation: isolate; overflow: hidden; min-height: 215px; margin: 18px 0 16px; padding: 25px;
+      border: 1px solid rgba(114, 214, 203, .28); border-radius: 20px;
+      background: radial-gradient(circle at 85% 20%, rgba(77, 224, 193, .12), transparent 28%),
+        linear-gradient(125deg, rgba(27, 113, 110, .68), rgba(30, 55, 85, .96) 58%, rgba(37, 52, 79, .94));
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 16px 38px rgba(0, 0, 0, .2);
+    }
+    .card-visual:after {
+      content: ""; position: absolute; z-index: -1; width: 270px; height: 270px; border-radius: 50%; right: -75px; top: -125px;
+      border: 1px solid rgba(177, 251, 233, .2); box-shadow: 0 0 0 22px rgba(177, 251, 233, .03), 0 0 0 48px rgba(177, 251, 233, .025);
+    }
+    .chip { display: grid; place-items: center; width: 54px; height: 44px; border-radius: 10px; border: 1px solid rgba(232, 255, 249, .46); color: #d7fff3; background: rgba(255,255,255,.08); box-shadow: inset 0 1px 0 rgba(255,255,255,.08); }
+    .chip svg { width: 30px; }
+    .card-title { font-size: 24px; font-weight: 750; margin-top: 27px; letter-spacing: -.03em; }
+    .card-sub { color: #c1dddd; font-size: 13px; line-height: 1.55; margin-top: 8px; }
+    .flow { display: grid; gap: 8px; }
+    .flow-row {
+      display: flex; align-items: center; gap: 11px; min-height: 38px; padding: 6px 9px;
+      border: 1px solid transparent; border-radius: 11px; background: rgba(255, 255, 255, .025);
+      color: #aab8ca; font-size: 11px; transition: .18s ease;
+    }
+    .flow-number { display: grid; place-items: center; width: 23px; height: 23px; border-radius: 7px; background: #1b2b41; color: #91a5bd; font-size: 10px; font-weight: 700; }
+    .flow-row.active { color: #eef7ff; }
+    .flow-row.active { border-color: rgba(77, 224, 193, .2); background: rgba(77, 224, 193, .06); }
+    .flow-row.active .flow-number { color: #062b2b; background: var(--teal); box-shadow: 0 0 16px rgba(77, 224, 193, .2); }
+    .flow-row.done .flow-number { color: #a6f1dc; background: rgba(77, 224, 193, .14); }
+    .divider { height: 1px; background: var(--line); margin: 14px 0; }
+    .stage-title { font-size: 15px; font-weight: 700; margin: 0 0 5px; }
+    .stage-description { color: var(--muted); font-size: 11px; line-height: 1.55; margin: 0 0 12px; }
+    .primary, .secondary {
+      border: 0; border-radius: 9px; padding: 11px 14px; cursor: pointer; font-size: 12px; font-weight: 700; transition: .18s ease;
+    }
+    .primary { width: 100%; background: var(--teal); color: #062b2b; margin-top: 10px; }
+    .primary:hover { background: #79ecd2; transform: translateY(-1px); }
+    .secondary { background: #1d2b40; color: #d0dced; border: 1px solid var(--line); }
+    .secondary:hover { background: #263852; }
+    .inline-actions { display: flex; gap: 9px; }
+    .inline-actions .primary { margin: 0; }
+    .message { min-height: 18px; font-size: 11px; color: var(--red); margin-top: 8px; }
+    .helper { color: #7788a0; font-size: 10px; line-height: 1.5; margin-top: auto; padding-top: 10px; }
+    .records-panel { display: none; padding: 24px; min-height: 590px; }
+    .shell.unlocked .records-panel { display: block; }
+    .records-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .records-top h2 { font-size: 14px; margin: 0; }
+    .search { width: min(230px, 48%); position: relative; }
+    .search input { width: 100%; background: #0d1727; border: 1px solid var(--line); color: var(--text); outline: none; border-radius: 8px; padding: 9px 10px 9px 31px; font-size: 11px; }
+    .search svg { position: absolute; width: 13px; top: 9px; left: 10px; color: #8293aa; }
+    .welcome {
+      margin: 16px 0 15px; padding: 15px 16px; display: flex; justify-content: space-between; align-items: center; gap: 14px;
+      background: linear-gradient(105deg, rgba(25, 101, 94, .3), rgba(24, 43, 64, .55)); border: 1px solid rgba(77, 224, 193, .17); border-radius: 13px;
+    }
+    .welcome-label { font-size: 10px; color: #8eacbd; }
+    .welcome-name { font-size: 19px; font-weight: 700; margin-top: 3px; letter-spacing: -.03em; }
+    .welcome-note { color: #a4b8c5; font-size: 10px; margin-top: 4px; }
+    .shield { width: 35px; height: 35px; display: grid; place-items: center; border-radius: 10px; color: var(--teal); background: rgba(77, 224, 193, .11); }
+    .shield svg { width: 18px; }
+    .category-head { display: flex; justify-content: space-between; align-items: center; margin: 0 0 10px; }
+    .category-head h3 { font-size: 11px; margin: 0; color: #c6d3e2; font-weight: 650; }
+    .key-hint { font-size: 10px; color: #788aa1; }
+    .categories { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+    .category {
+      min-height: 64px; padding: 9px 9px; text-align: left; cursor: pointer; border: 1px solid var(--line);
+      background: rgba(14, 24, 39, .75); border-radius: 11px; transition: .15s ease;
+    }
+    .category:hover, .category.selected { border-color: rgba(77, 224, 193, .55); background: rgba(25, 72, 75, .43); transform: translateY(-1px); }
+    .category:disabled { cursor: default; opacity: 1; }
+    .category:disabled:hover { border-color: var(--line); background: rgba(14, 24, 39, .75); transform: none; }
+    .category-number { display: block; color: var(--teal); font-size: 10px; font-weight: 750; margin-bottom: 6px; }
+    .category-name { color: #c9d5e4; font-size: 11px; line-height: 1.3; }
+    .detail {
+      margin-top: 13px; padding: 14px; border-radius: 13px; background: rgba(10, 18, 30, .65);
+      border: 1px solid var(--line); min-height: 118px;
+    }
+    .detail-empty { display: grid; place-items: center; min-height: 88px; text-align: center; color: #73849b; font-size: 11px; line-height: 1.7; }
+    .detail-title-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .detail-title { font-size: 14px; font-weight: 700; }
+    .record-badge { border-radius: 5px; padding: 4px 6px; color: #a9bad0; background: #1c2a40; font-size: 9px; white-space: nowrap; }
+    .detail-body { color: #aab9ca; font-size: 12px; line-height: 1.75; margin-top: 9px; }
+    .detail-body strong { color: #e0eaf6; font-weight: 600; }
+    .footer { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 10px; color: #73849a; font-size: 9px; }
+    .toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 12px); opacity: 0; pointer-events: none; background: #17283b; border: 1px solid rgba(77, 224, 193, .28); color: #d7f6ec; border-radius: 9px; padding: 10px 14px; font-size: 11px; transition: .2s ease; box-shadow: 0 12px 35px #0005; }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    [hidden] { display: none !important; }
+    @media (max-width: 920px) {
+      .shell { padding: 22px 18px; }
+      .layout { grid-template-columns: 1fr; }
+      .access-panel, .records-panel { min-height: auto; }
+      .helper { margin-top: 12px; }
+      .topbar { flex-wrap: wrap; }
+      .top-actions { flex: 1 1 300px; flex-wrap: wrap; justify-content: flex-end; }
+    }
+    @media (max-width: 560px) {
+      .shell { padding: 16px 12px 26px; }
+      .topbar { align-items: flex-start; }
+      .top-actions { flex: 1 1 100%; flex-direction: column-reverse; align-items: flex-end; gap: 7px; }
+      .status, .serial-button { padding: 8px 9px; font-size: 10px; }
+      .categories { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .records-panel, .access-panel { padding: 16px; }
+      .footer { flex-direction: column; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+    :root {
+      color-scheme: light;
+      --bg: #f5f9fc;
+      --panel: #fff;
+      --line: rgba(26, 55, 84, .13);
+      --muted: #64758a;
+      --text: #13253d;
+      --teal: #159786;
+      --blue: #3569e8;
+      --gold: #a97924;
+      --red: #c83d54;
+    }
+    body {
+      color: var(--text);
+      background-color: #fafafa;
+      background-image:
+        radial-gradient(75% 50% at 15% -5%, rgba(37, 99, 235, .11), transparent 60%),
+        radial-gradient(65% 45% at 88% 5%, rgba(13, 148, 136, .12), transparent 55%),
+        linear-gradient(rgba(148, 163, 184, .15) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 163, 184, .15) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 40px 40px, 40px 40px;
+    }
+    .topbar {
+      position: sticky;
+      top: 10px;
+      z-index: 10;
+      border-color: rgba(26, 55, 84, .12);
+      background: rgba(255, 255, 255, .94);
+      box-shadow: 0 8px 26px rgba(27, 55, 78, .08);
+    }
+    .brand-mark {
+      color: #3569e8;
+      border-color: rgba(53, 105, 232, .24);
+      background: linear-gradient(145deg, #fff, #eff4ff);
+      box-shadow: 0 6px 18px rgba(53, 105, 232, .12);
+    }
+    a.brand { color: inherit; text-decoration: none; }
+    .brand-caption { color: #6b7b8e; }
+    .status, .serial-button {
+      color: #43556d;
+      border-color: rgba(26, 55, 84, .13);
+      background: #fff;
+    }
+    .serial-button { color: #fff; border-color: #3569e8; background: #3569e8; }
+    .serial-button:hover { color: #fff; border-color: #2458d4; background: #2458d4; }
+    .serial-button svg { color: currentColor; }
+    .dot { background: #d29a31; }
+    .dot.connected { background: #159786; }
+    .card-management { background: rgba(19, 37, 61, .45); }
+    .management-card { border-color: rgba(26, 55, 84, .14); background: #fff; box-shadow: 0 24px 70px rgba(20, 45, 70, .2); }
+    .management-grid label { color: #5f7086; }
+    .management-grid input, .management-grid select {
+      color: #193451;
+      border-color: rgba(26, 55, 84, .17);
+      background: #f7fafc;
+    }
+    .danger { color: #a62f43; border-color: rgba(200, 61, 84, .32); background: rgba(200, 61, 84, .08); }
+    .intro p { color: #5c6e83; }
+    .eyebrow { border-color: rgba(21, 151, 134, .2); color: #138878; background: rgba(21, 151, 134, .07); }
+    h1 { color: #13253d; }
+    .panel {
+      border-color: rgba(26, 55, 84, .12);
+      background: rgba(255, 255, 255, .95);
+      box-shadow: 0 18px 50px rgba(24, 53, 78, .08);
+    }
+    .tag { color: #536981; background: #eef4f8; }
+    .card-visual {
+      border-color: rgba(21, 151, 134, .22);
+      background:
+        radial-gradient(circle at 85% 20%, rgba(77, 224, 193, .19), transparent 30%),
+        linear-gradient(125deg, #eaf8f5, #f1f7fc 60%, #edf2fb);
+      box-shadow: inset 0 1px 0 #fff, 0 12px 30px rgba(29, 59, 82, .08);
+    }
+    .card-visual:after { border-color: rgba(21, 151, 134, .18); box-shadow: 0 0 0 22px rgba(21, 151, 134, .035), 0 0 0 48px rgba(21, 151, 134, .025); }
+    .chip { color: #138878; border-color: rgba(21, 151, 134, .25); background: rgba(255, 255, 255, .8); }
+    .card-title { color: #173653; }
+    .card-sub { color: #5c7487; }
+    .card-presence { color: #52677d; }
+    .flow-row { color: #62748a; background: #f5f8fb; }
+    .flow-number { color: #60738a; background: #eaf0f6; }
+    .flow-row.active { border-color: rgba(21, 151, 134, .2); color: #183c52; background: rgba(21, 151, 134, .07); }
+    .flow-row.active .flow-number { color: #fff; background: #159786; }
+    .flow-row.done .flow-number { color: #138878; background: #e0f5ef; }
+    .divider { background: rgba(26, 55, 84, .11); }
+    .stage-description, .helper { color: #64758a; }
+    .primary, .button.primary { color: #fff; background: #159786; }
+    .primary:hover { background: #087c6e; }
+    .secondary { color: #fff; border-color: #3569e8; background: #3569e8; }
+    .secondary:hover { background: #2458d4; }
+    .records-top h2 { color: #183451; }
+    .search input { color: #193451; border-color: rgba(26, 55, 84, .14); background: #f7fafc; }
+    .search input::placeholder { color: #8291a3; }
+    .welcome { border-color: rgba(21, 151, 134, .17); background: linear-gradient(105deg, rgba(21, 151, 134, .09), rgba(53, 105, 232, .045)); }
+    .welcome-label, .welcome-note { color: #61758b; }
+    .welcome-name { color: #173653; }
+    .shield { color: #138878; background: rgba(21, 151, 134, .1); }
+    .category-head h3 { color: #4a6078; }
+    .key-hint { color: #718198; }
+    .category {
+      border-color: rgba(26, 55, 84, .12);
+      background: #f8fafc;
+    }
+    .category:hover, .category.selected { border-color: rgba(21, 151, 134, .48); background: #edf9f5; }
+    .category:disabled:hover { border-color: rgba(26, 55, 84, .12); background: #f8fafc; }
+    .category-number { color: #138878; }
+    .category-name { color: #344f68; }
+    .detail { border-color: rgba(26, 55, 84, .12); background: #f7fafc; }
+    .detail-empty { color: #73849a; }
+    .detail-title { color: #183451; }
+    .record-badge { color: #536981; background: #eaf0f6; }
+    .detail-body { color: #5d7087; }
+    .detail-body strong { color: #193451; }
+    .footer { border-top-color: rgba(26, 55, 84, .1); color: #718198; }
+    .toast { border-color: rgba(21, 151, 134, .24); color: #173e50; background: #fff; box-shadow: 0 12px 35px rgba(20, 45, 70, .16); }
+    [hidden] { display: none !important; }
+  </style>
+  <link rel="stylesheet" href="portal-auth.css">
+</head>
+<body class="auth-locked" data-auth-role="demo">
+  <div class="portal-auth-gate" id="portalAuthGate" role="dialog" aria-modal="true" aria-labelledby="portalAuthTitle">
+    <div class="portal-auth-card">
+      <div class="portal-auth-brand">Sparsh Iris · Local demo</div>
+      <h1 id="portalAuthTitle">Portal access</h1>
+      <p class="portal-auth-description" id="portalAuthDescription">Enter the demo staff password to continue.</p>
+      <form class="portal-auth-form" id="portalAuthForm">
+        <label for="portalAuthPassword"><span id="portalAuthLabel">Staff password</span>
+          <input id="portalAuthPassword" type="password" inputmode="numeric" maxlength="8" autocomplete="current-password" required>
+        </label>
+        <p class="portal-auth-error" id="portalAuthError" aria-live="polite" hidden></p>
+        <button type="submit">Unlock Live Demo</button>
+      </form>
+      <p class="portal-auth-note">Demo-only password check. This static page does not provide production security.</p>
+    </div>
+  </div>
+  <main class="shell">
+    <header class="topbar">
+      <a class="brand" href="index.html" aria-label="Sparsh Iris home">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M5 5.5h9.5A2.5 2.5 0 0 1 17 8v10.5H7.5A2.5 2.5 0 0 1 5 16V5.5Z" stroke="currentColor" stroke-width="1.7"/><path d="M8 9h6M8 12h6M8 15h4M17 8h2a2 2 0 0 1 2 2v8.5h-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        </div>
+        <div><div class="brand-name">Sparsh Iris</div><div class="brand-caption">Personal records, in one place</div></div>
+      </a>
+      <div class="top-actions">
+        <div class="status"><span id="statusDot" class="dot"></span><span id="connectionStatus">UNO R4 not connected</span></div>
+        <button id="emergencyButton" class="serial-button" type="button" hidden>Emergency profile</button>
+        <button id="manageCardsButton" class="serial-button" type="button" hidden>Card management</button>
+        <button id="serialButton" class="serial-button" type="button" title="Connect an Arduino UNO R4 over USB serial">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M12 3v18m0-18 3 3m-3-3L9 6m3 15-3-3m3 3 3-3M5 9l7 3-7 3V9Zm14 0-7 3 7 3V9Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg>
+          Connect UNO R4
+        </button>
+      </div>
+    </header>
+
+    <section class="intro">
+      <div class="eyebrow">Arduino UNO R4 · Contactless access</div>
+      <h1>One tap to your records.</h1>
+      <p>Connect your board, tap a registered demo card, then follow the OLED prompts. Enter your PIN and choose a record only on the keypad.</p>
+    </section>
+
+    <div id="appShell" class="layout">
+      <section class="panel access-panel" aria-label="Card access">
+        <div class="panel-heading"><h2>Card access</h2><span class="tag">RC522 · OLED</span></div>
+        <div class="card-visual">
+          <div class="chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M8 8a5.7 5.7 0 0 0 0 8m3-11a9.8 9.8 0 0 0 0 14m3-17a13.8 13.8 0 0 0 0 20" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></div>
+          <div class="card-title">Sparsh Iris Card</div>
+          <div class="card-sub">Tap a registered demo card to start. PIN checks stay on the device.</div>
+        </div>
+        <div class="flow" aria-label="Access steps">
+          <div id="step1" class="flow-row active"><span class="flow-number">01</span><span>Scan card</span></div>
+          <div id="step2" class="flow-row"><span class="flow-number">02</span><span>Enter 8-digit PIN</span></div>
+          <div id="step3" class="flow-row"><span class="flow-number">03</span><span>Choose record number</span></div>
+        </div>
+        <div class="divider"></div>
+        <div id="stageContent"></div>
+        <div class="helper">Enter your password and choose records only with the connected matrix keypad.</div>
+      </section>
+
+      <section class="panel records-panel" aria-label="Record categories">
+        <div id="cabinetView">
+          <div class="records-top">
+            <h2>Your document vault</h2>
+            <span class="tag">SECURE · KEYPAD CONTROLLED</span>
+          </div>
+          <div class="welcome">
+            <div><div class="welcome-label">PERSONAL PROFILE</div><div id="profileName" class="welcome-name">Welcome</div><div id="profileNote" class="welcome-note">Place your registered card to continue.</div></div>
+            <div class="shield" aria-label="Access status">
+              <svg viewBox="0 0 24 24" fill="none"><path d="M12 3 19 6v5.5c0 4.2-2.8 7.7-7 9.5-4.2-1.8-7-5.3-7-9.5V6l7-3Z" stroke="currentColor" stroke-width="1.6"/><path d="m9 12 2 2 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+          </div>
+          <div class="category-head"><h3>CHOOSE A RECORD</h3><span id="categoryHint" class="key-hint">Enter a number on the matrix keypad</span></div>
+          <div id="categories" class="categories"></div>
+          <div class="footer"><span>Sparsh Iris · local records view</span><span>Fictional competition data · not valid records</span></div>
+        </div>
+        <div id="detailView" hidden>
+          <div class="records-top"><h2>Record details</h2><span class="key-hint">Press A to return · D to log out</span></div>
+          <div id="detail" class="detail" aria-live="polite"></div>
+          <div class="footer"><span>Sparsh Iris · local records view</span><span>Fictional competition data · not valid records</span></div>
+        </div>
+      </section>
+    </div>
+  </main>
+  <div id="cardManagement" class="card-management" hidden>
+    <section class="management-card" role="dialog" aria-modal="true" aria-labelledby="managementTitle">
+      <div class="management-head">
+        <h2 id="managementTitle" style="margin:0;font-size:16px">Card management</h2>
+        <button id="closeCardManagement" class="secondary" type="button">Close</button>
+      </div>
+      <div class="management-grid">
+        <label>Name<select id="managedName"><option>Shlok</option><option>Faazil</option><option>Kritika</option></select></label>
+        <label>Card UID<input id="managedUid" maxlength="29" placeholder="53:C6:A1:11:76:00:01"></label>
+        <label>8-digit PIN<input id="managedPin" inputmode="numeric" maxlength="8" placeholder="Private PIN"></label>
+      </div>
+      <div class="management-actions">
+        <button id="registerCard" class="primary" type="button" style="width:auto;margin:0">Register / update</button>
+        <button id="markCardLost" class="secondary danger" type="button">Mark selected card lost</button>
+        <button id="reactivateCard" class="secondary" type="button">Reactivate card</button>
+      </div>
+      <div id="cardManagementMessage" class="message" aria-live="polite"></div>
+    </section>
+  </div>
+  <div id="toast" class="toast" role="status"></div>
+
+  <script>
+    const categories = [
+      { id: 1, name: "Emergency contacts", data: [["Primary contact", "Fictional Contact A"], ["Phone", "00000 00000 (fake placeholder)"], ["Backup contact", "Fictional Contact B"]] },
+      { id: 2, name: "Health details", data: [["Blood group", "Example O+ (fictional)"], ["Allergies", "Fictional: none listed"], ["Doctor", "Dr. Example"], ["Notice", "Not real medical information"]] },
+      { id: 3, name: "Parents’ numbers", data: [["Parent 1", "Fictional Parent A"], ["Phone", "00000 00000 (fake placeholder)"], ["Parent 2", "Fictional Parent B"]] },
+      { id: 4, name: "Identity", data: [["Name", "PROFILE_NAME"], ["Date of birth", "01 Jan 2000 (fictional)"], ["Address", "1 Example Street, Sample City"]] },
+      { id: 5, name: "Care notes", data: [["Instruction", "Fictional care note"], ["Language", "English (sample)"], ["Emergency action", "Contact a fictional guardian"]] },
+      { id: 6, name: "Achievements", data: [["Achievement", "Example school science fair"], ["Year", "2025 (fictional)"], ["Award", "Participant (sample)"]] },
+      { id: 7, name: "Aadhaar", data: [["Record", "FAKE - NOT VALID"], ["Number", "XXXX XXXX 0000 (fake placeholder)"], ["Notice", "Not an actual Aadhaar record"]] },
+      { id: 8, name: "Birth certificate", data: [["Holder", "PROFILE_NAME"], ["Place", "Sample City (fictional)"], ["Certificate ID", "FAKE-BC-0001"]] },
+      { id: 9, name: "Passport", data: [["Passport number", "FAKE-PASS-0001"], ["Country", "Example only"], ["Notice", "Not a valid passport"]] },
+      { id: 10, name: "Visa", data: [["Visa number", "FAKE-VISA-0001"], ["Destination", "Example country"], ["Notice", "Fictional, not valid for travel"]] },
+      { id: 11, name: "Driving licence", data: [["Licence number", "FAKE-DL-0001"], ["Class", "Example vehicle class"], ["Notice", "Not a valid licence"]] },
+      { id: 12, name: "Property", data: [["Property", "99 Example Road, Sample City"], ["Reference", "FAKE-PROP-01"], ["Notice", "Fictional property record"]] },
+      { id: 13, name: "Bank", data: [["Bank", "Example Bank (fictional)"], ["Account", "NOT A REAL ACCOUNT"], ["Notice", "No banking details stored"]] },
+      { id: 14, name: "Education", data: [["School", "Example High School (fictional)"], ["Grade", "Class 10 (sample)"], ["Student ID", "FAKE-STU-014"], ["Achievement", "Example science fair participant"]] },
+      { id: 15, name: "Insurance", data: [["Provider", "Example Assurance (fictional)"], ["Policy", "FAKE-POLICY-001"], ["Notice", "Not an active insurance policy"]] },
+      { id: 16, name: "Other", data: [["Record", "Fictional personal note"], ["Reference", "FAKE-OTHER-001"], ["Notice", "Example data only"]] }
+    ];
+
+    const state = { stage: "scan", selection: "", userName: "", cardUid: "", port: null, reader: null, writer: null, serialBuffer: "" };
+    const cardUidByName = {
+      Shlok: "53:C6:A1:11:76:00:01",
+      Faazil: "7D:2F:FE:03",
+      Kritika: "65:B0:FE:03"
+    };
+    const appShell = document.querySelector(".shell");
+    const categoriesEl = document.getElementById("categories");
+    const stageEl = document.getElementById("stageContent");
+    const detailEl = document.getElementById("detail");
+    const cabinetView = document.getElementById("cabinetView");
+    const detailView = document.getElementById("detailView");
+    const toastEl = document.getElementById("toast");
+    let toastTimer;
+
+    function showToast(message) {
+      toastEl.textContent = message;
+      toastEl.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2600);
+    }
+    function setFlow() {
+      [1, 2, 3].forEach((num) => {
+        const row = document.getElementById("step" + num);
+        row.classList.toggle("active", (state.stage === "scan" && num === 1) || (state.stage === "pin" && num === 2) || ((state.stage === "category" || state.stage === "detail") && num === 3));
+        row.classList.toggle("done", (state.stage === "pin" && num === 1) || ((state.stage === "category" || state.stage === "detail") && num < 3));
+      });
+    }
+    function renderRecordView() {
+      cabinetView.hidden = state.stage === "detail";
+      detailView.hidden = state.stage !== "detail";
+    }
+    function renderStage() {
+      setFlow();
+      const hardwareConnected = Boolean(state.port);
+      document.getElementById("categoryHint").textContent = state.stage === "detail"
+        ? "Press A to return · D to log out"
+        : state.stage === "category" ? "Matrix keypad: number + # · A returns" : "Enter a number on the matrix keypad";
+      if (state.stage === "scan") {
+        stageEl.innerHTML = hardwareConnected
+          ? '<h3 class="stage-title">Sparsh Iris · Welcome</h3><p class="stage-description">Place your registered card on the reader to continue.</p><div id="stageMessage" class="message" aria-live="polite"></div>'
+          : '<h3 class="stage-title">Sparsh Iris · Welcome</h3><p class="stage-description">Connect the Arduino UNO R4, then place your registered card on the reader.</p><div id="stageMessage" class="message" aria-live="polite"></div>';
+      } else if (state.stage === "pin") {
+        stageEl.innerHTML = '<h3 class="stage-title">Welcome, ' + state.userName + '</h3><p class="stage-description">Enter your 8-digit password on the 4×4 matrix keypad.</p><div id="stageMessage" class="message" aria-live="polite"></div>';
+      } else if (state.stage === "category") {
+        stageEl.innerHTML = '<h3 class="stage-title">Welcome, ' + state.userName + '</h3><p class="stage-description">Enter a record number on the 4×4 matrix keypad, then press #. Press A to return to categories or D to log out.</p><div id="stageMessage" class="message" aria-live="polite"></div>';
+      } else {
+        stageEl.innerHTML = '<h3 class="stage-title">Record details</h3><p class="stage-description">Press A on the matrix keypad to return to your cabinet, or D to log out.</p><div id="stageMessage" class="message" aria-live="polite"></div>';
+      }
+    }
+    function stageMessage(message) {
+      const el = document.getElementById("stageMessage");
+      if (el) el.textContent = message;
+    }
+    function unlockRecords() {
+      state.stage = "category";
+      appShell.classList.add("unlocked");
+      document.getElementById("manageCardsButton").hidden = false;
+      document.getElementById("emergencyButton").hidden = false;
+      document.getElementById("profileName").textContent = "Welcome, " + state.userName;
+      document.getElementById("profileNote").textContent = "Fictional sample details · not real records.";
+      renderCategories();
+      renderRecordView();
+      renderStage();
+      showToast("Records unlocked for " + state.userName);
+    }
+    function acceptCard(name) {
+      if (!Object.prototype.hasOwnProperty.call(cardUidByName, name)) {
+        stageMessage("Unrecognized card. Check the UID mapping in the Arduino sketch.");
+        return;
+      }
+      state.userName = name;
+      state.cardUid = cardUidByName[name];
+      state.stage = "pin";
+      renderStage();
+      showToast("Card recognized: " + name);
+    }
+    function resetSession() {
+      state.stage = "scan";
+      state.selection = "";
+      state.userName = "";
+      state.cardUid = "";
+      appShell.classList.remove("unlocked");
+      document.getElementById("manageCardsButton").hidden = true;
+      document.getElementById("emergencyButton").hidden = true;
+      document.getElementById("profileName").textContent = "Welcome";
+      document.getElementById("profileNote").textContent = "Place your registered card to continue.";
+      detailEl.innerHTML = '<div class="detail-empty">Your records will appear here after you choose a category.</div>';
+      renderCategories();
+      renderRecordView();
+      renderStage();
+    }
+    function backToCategories() {
+      state.stage = "category";
+      state.selection = "";
+      detailEl.innerHTML = "";
+      renderCategories();
+      renderRecordView();
+      renderStage();
+      stageMessage("");
+    }
+    function renderCategories() {
+      categoriesEl.innerHTML = "";
+      categories.forEach((item) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "category" + (state.selection === item.id ? " selected" : "");
+        button.disabled = true;
+        button.setAttribute("aria-label", item.id + " " + item.name);
+        button.innerHTML = '<span class="category-number">' + String(item.id).padStart(2, "0") + '</span><span class="category-name"></span>';
+        button.querySelector(".category-name").textContent = item.name;
+        categoriesEl.appendChild(button);
+      });
+    }
+    function selectCategory(id, fromHardware) {
+      if (!state.port || !fromHardware || state.stage !== "category") return;
+      const item = categories.find((category) => category.id === Number(id));
+      if (!item) return;
+      state.selection = item.id;
+      state.stage = "detail";
+      renderCategories();
+      renderDetail(item);
+      renderRecordView();
+      renderStage();
+    }
+    function renderDetail(item) {
+      detailEl.innerHTML = '<div class="detail-title-row"><div class="detail-title"></div><span class="record-badge">FAKE / NOT VALID</span></div><div class="detail-body"></div>';
+      detailEl.querySelector(".detail-title").textContent = String(item.id).padStart(2, "0") + " · " + item.name;
+      const body = detailEl.querySelector(".detail-body");
+      if (!item.data.length) {
+        body.textContent = "No details have been added to this record yet.";
+        return;
+      }
+      item.data.forEach(([label, value]) => {
+        if (value === "PROFILE_NAME") value = state.userName;
+        const row = document.createElement("div");
+        const strong = document.createElement("strong");
+        strong.textContent = label + ": ";
+        row.appendChild(strong);
+        row.appendChild(document.createTextNode(value));
+        body.appendChild(row);
+      });
+    }
+
+    async function sendSerialCommand(command) {
+      if (!state.port || !state.port.writable) {
+        showToast("Connect the Arduino UNO R4 before changing card status");
+        return false;
+      }
+      let writer = null;
+      try {
+        writer = state.port.writable.getWriter();
+        await writer.write(new TextEncoder().encode(command + "\n"));
+        return true;
+      } catch (error) {
+        showToast("Could not send card command: " + error.message);
+        return false;
+      } finally {
+        if (writer) writer.releaseLock();
+      }
+    }
+
+    function openCardManagement() {
+      const panel = document.getElementById("cardManagement");
+      panel.hidden = false;
+      const name = state.userName || "Shlok";
+      document.getElementById("managedName").value = name;
+      document.getElementById("managedUid").value = cardUidByName[name];
+      document.getElementById("managedPin").value = "";
+      document.getElementById("cardManagementMessage").textContent =
+        "The selected card will be changed on the Arduino UNO R4.";
+    }
+
+    async function connectSerial() {
+      if (!("serial" in navigator)) {
+        showToast("USB serial needs Chrome or Edge on a secure page");
+        return;
+      }
+      try {
+        const port = await navigator.serial.requestPort();
+        await port.open({ baudRate: 115200 });
+        state.port = port;
+        document.getElementById("connectionStatus").textContent = "UNO R4 connected · keypad-only";
+        document.getElementById("statusDot").classList.add("connected");
+        document.getElementById("serialButton").textContent = "Disconnect board";
+        resetSession();
+        showToast("Arduino UNO R4 connected at 115200 baud");
+        readSerial(port);
+      } catch (error) {
+        if (error.name !== "NotFoundError") showToast("Could not connect: " + error.message);
+      }
+    }
+    async function readSerial(port) {
+      const decoder = new TextDecoder();
+      try {
+        while (port.readable && state.port === port) {
+          const reader = port.readable.getReader();
+          state.reader = reader;
+          try {
+            while (true) {
+              const { value, done } = await reader.read();
+              if (done) break;
+              state.serialBuffer += decoder.decode(value, { stream: true });
+              const lines = state.serialBuffer.split(/\r?\n/);
+              state.serialBuffer = lines.pop();
+              lines.forEach(processSerialLine);
+            }
+          } finally {
+            reader.releaseLock();
+            state.reader = null;
+          }
+        }
+      } catch (error) {
+        if (state.port === port) {
+          showToast("Serial read error: " + error.message);
+          await disconnectSerial();
+        }
+      }
+    }
+    function processSerialLine(line) {
+      const message = line.trim();
+      if (!message) return;
+      if (message.startsWith("CARD:")) acceptCard(message.slice(5).trim());
+      else if (message.startsWith("CARD_UNKNOWN:")) stageMessage("Unregistered card UID: " + message.slice(13).trim());
+      else if (message === "AUTH:OK" && state.stage === "pin") {
+        unlockRecords();
+      } else if (message === "AUTH:FAIL" && state.stage === "pin") {
+        stageMessage("Incorrect PIN. Try again on the 4×4 keypad.");
+      } else if (message === "AUTH:LOCKOUT" && state.stage === "pin") {
+        stageMessage("Too many incorrect attempts. Keypad locked for 30 seconds.");
+      } else if (message === "AUTH:LOCKOUT_END" && state.stage === "pin") {
+        stageMessage("Lockout ended. You can try again on the keypad.");
+      } else if (message === "CATEGORY_ERROR" && state.stage === "category") {
+        stageMessage("Choose a category from 1 to 16.");
+      } else if (message.startsWith("CATEGORY:") && state.stage === "category") {
+        selectCategory(Number(message.slice(9).trim()), true);
+      } else if (message === "NAV:BACK" && state.stage === "detail") {
+        backToCategories();
+      } else if (message === "LOCKED") {
+        resetSession();
+      } else if (message === "CARD_REMOVED") {
+        resetSession();
+        showToast("Card removed · session locked");
+      } else if (message.startsWith("CARD_DEACTIVATED:")) {
+        resetSession();
+        stageMessage("This card is lost or deactivated.");
+      } else if (message.startsWith("CARD_LOST:")) {
+        showToast("Card marked lost");
+      } else if (message.startsWith("CARD_REACTIVATED:")) {
+        showToast("Card reactivated");
+      } else if (message.startsWith("CARD_REGISTERED:")) {
+        showToast("Card registered successfully");
+      }
+    }
+    async function disconnectSerial() {
+      const port = state.port;
+      state.port = null;
+      if (state.writer) {
+        try { state.writer.releaseLock(); } catch (error) {}
+        state.writer = null;
+      }
+      if (state.reader) {
+        try { await state.reader.cancel(); } catch (error) { showToast("Serial disconnect issue: " + error.message); }
+      }
+      if (port) {
+        try { await port.close(); } catch (error) { showToast("Serial port close issue: " + error.message); }
+      }
+      document.getElementById("connectionStatus").textContent = "UNO R4 not connected";
+      document.getElementById("statusDot").classList.remove("connected");
+      const button = document.getElementById("serialButton");
+      button.innerHTML = '<svg viewBox="0 0 24 24" fill="none"><path d="M12 3v18m0-18 3 3m-3-3L9 6m3 15-3-3m3 3 3-3M5 9l7 3-7 3V9Zm14 0-7 3 7 3V9Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg>Connect UNO R4';
+      resetSession();
+      showToast("Arduino UNO R4 disconnected");
+    }
+    document.getElementById("serialButton").addEventListener("click", () => {
+      if (state.port) disconnectSerial();
+      else connectSerial();
+    });
+    document.getElementById("manageCardsButton").addEventListener("click", openCardManagement);
+    document.getElementById("closeCardManagement").addEventListener("click", () => {
+      document.getElementById("cardManagement").hidden = true;
+    });
+    document.getElementById("managedName").addEventListener("change", (event) => {
+      document.getElementById("managedUid").value = cardUidByName[event.target.value];
+    });
+    document.getElementById("registerCard").addEventListener("click", async () => {
+      const name = document.getElementById("managedName").value.trim();
+      const uid = document.getElementById("managedUid").value.trim().toUpperCase();
+      const pin = document.getElementById("managedPin").value.trim();
+      if (!/^\d{8}$/.test(pin)) {
+        document.getElementById("cardManagementMessage").textContent = "PIN must contain exactly 8 digits.";
+        return;
+      }
+      if (!/^[0-9A-F]{2}(?::[0-9A-F]{2}){3,}$/.test(uid) || uid.length > 29) {
+        document.getElementById("cardManagementMessage").textContent = "Enter a valid UID such as 7D:2F:FE:03.";
+        return;
+      }
+      const sent = await sendSerialCommand("CARD_REGISTER," + name + "," + uid + "," + pin);
+      document.getElementById("cardManagementMessage").textContent =
+        sent ? "Card registration sent to the Arduino UNO R4." : "Registration was not sent.";
+    });
+    document.getElementById("markCardLost").addEventListener("click", async () => {
+      const uid = document.getElementById("managedUid").value.trim().toUpperCase();
+      if (!uid) return;
+      await sendSerialCommand("CARD_LOST," + uid);
+      document.getElementById("cardManagementMessage").textContent =
+        "Lost-card status sent for " + uid + ".";
+    });
+    document.getElementById("reactivateCard").addEventListener("click", async () => {
+      const uid = document.getElementById("managedUid").value.trim().toUpperCase();
+      if (!uid) return;
+      await sendSerialCommand("CARD_REACTIVATE," + uid);
+      document.getElementById("cardManagementMessage").textContent =
+        "Reactivation sent for " + uid + ".";
+    });
+    document.getElementById("emergencyButton").addEventListener("click", () => {
+      selectCategory(1, true);
+    });
+    renderCategories("");
+    renderStage();
+  </script>
+  <script src="portal-auth.js"></script>
+</body>
+</html>

@@ -1,0 +1,852 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fafafa">
+  <meta name="description" content="A local Sparsh Iris citizen portal concept with sample profiles and browser-only controls.">
+  <title>Citizen Portal | Sparsh Iris</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #13253d;
+      background: #fafafa;
+      --muted: #64758a;
+      --line: rgba(26, 55, 84, .13);
+      --teal: #159786;
+      --blue: #3569e8;
+      --surface: rgba(255, 255, 255, .94);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      min-width: 0;
+      min-height: 100vh;
+      margin: 0;
+      padding-bottom: 78px;
+      background-color: #fafafa;
+      background-image:
+        radial-gradient(75% 50% at 15% -5%, rgba(37, 99, 235, .11), transparent 60%),
+        radial-gradient(65% 45% at 88% 5%, rgba(13, 148, 136, .12), transparent 55%),
+        linear-gradient(rgba(148, 163, 184, .15) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 163, 184, .15) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 40px 40px, 40px 40px;
+      color: #13253d;
+    }
+    a { color: inherit; text-decoration: none; }
+    button, select, input { font: inherit; }
+    button, a, select, input { -webkit-tap-highlight-color: transparent; }
+    :focus-visible { outline: 3px solid rgba(53, 105, 232, .55); outline-offset: 3px; }
+    .wrap { width: min(1120px, calc(100% - 36px)); margin-inline: auto; }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      border-bottom: 1px solid var(--line);
+      background: rgba(255, 255, 255, .94);
+      box-shadow: 0 5px 24px rgba(27, 55, 78, .06);
+      backdrop-filter: blur(14px);
+    }
+    .topbar-inner { min-height: 68px; display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+    .brand { display: flex; align-items: center; gap: 11px; font-weight: 800; letter-spacing: -.03em; }
+    .brand-mark { width: 39px; height: 39px; display: grid; place-items: center; border: 1px solid rgba(53, 105, 232, .2); border-radius: 12px; color: var(--blue); background: #eff4ff; }
+    .brand-mark svg { width: 21px; height: 21px; }
+    .brand small { display: block; margin-top: 2px; color: var(--muted); font-size: 9px; font-weight: 650; letter-spacing: .12em; text-transform: uppercase; }
+    .top-links { display: flex; align-items: center; gap: 10px; }
+    .top-links a { padding: 9px 12px; border-radius: 9px; color: #43556d; font-size: 12px; font-weight: 700; }
+    .top-links a:hover { background: #eef4f8; }
+    .top-links .desk-link { color: #fff; background: var(--blue); }
+    .top-profile { width: 132px; min-height: 36px; padding: 0 9px; font-size: 10px; }
+    .local-badge { padding: 6px 8px; border: 1px solid rgba(21, 151, 134, .18); border-radius: 999px; color: #126f65; background: #e9f8f4; font-size: 8px; font-weight: 800; white-space: nowrap; }
+    .container { padding: 22px 0 56px; }
+    .intro { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, .7fr); align-items: end; gap: 24px; margin-bottom: 25px; }
+    .eyebrow { display: inline-flex; align-items: center; gap: 8px; padding: 7px 10px; border: 1px solid rgba(21, 151, 134, .2); border-radius: 999px; color: #138878; background: rgba(21, 151, 134, .08); font-size: 10px; font-weight: 750; letter-spacing: .1em; text-transform: uppercase; }
+    h1 { margin: 15px 0 9px; font-size: clamp(34px, 5vw, 52px); line-height: 1.04; letter-spacing: -.06em; }
+    h1 span { color: var(--teal); }
+    .intro p { max-width: 650px; margin: 0; color: #586a81; font-size: 14px; line-height: 1.75; }
+    .profile-picker, .panel, .identity-card, .summary-card, .record-card, .consent-card {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: var(--surface);
+      box-shadow: 0 10px 28px rgba(25, 55, 80, .05);
+    }
+    .profile-picker { padding: 16px; }
+    .profile-picker label { display: block; margin-bottom: 7px; color: #52657b; font-size: 11px; font-weight: 750; }
+    select { width: 100%; min-height: 43px; padding: 0 12px; border: 1px solid rgba(26, 55, 84, .17); border-radius: 9px; color: #193451; background: #fff; font-size: 13px; }
+    .safety-note { display: flex; gap: 12px; align-items: flex-start; margin: 0 0 22px; padding: 13px 15px; border: 1px solid rgba(169, 121, 36, .2); border-radius: 12px; color: #70531e; background: rgba(245, 196, 93, .12); font-size: 11px; line-height: 1.55; }
+    .safety-note strong { display: block; margin-bottom: 2px; }
+    .overview { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(260px, .85fr); gap: 16px; }
+    .identity-card { overflow: hidden; padding: 22px; color: #fff; background: linear-gradient(135deg, #173555, #147f7a); box-shadow: 0 15px 34px rgba(23, 53, 85, .17); }
+    .identity-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 15px; }
+    .person { display: flex; align-items: center; gap: 13px; min-width: 0; }
+    .avatar { width: 51px; height: 51px; flex: 0 0 51px; display: grid; place-items: center; border: 1px solid rgba(255, 255, 255, .35); border-radius: 15px; color: #fff; background: rgba(255, 255, 255, .15); font-size: 18px; font-weight: 800; }
+    .person h2 { margin: 0; font-size: 20px; letter-spacing: -.03em; }
+    .person p { margin: 4px 0 0; color: #cfebe9; font-size: 11px; }
+    .status { padding: 6px 9px; border: 1px solid rgba(255, 255, 255, .25); border-radius: 999px; color: #e6fbf7; background: rgba(255, 255, 255, .11); font-size: 9px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
+    .status.frozen { color: #fff0ef; border-color: rgba(255, 207, 204, .5); background: rgba(172, 44, 49, .42); }
+    .identity-meta { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 25px 0 18px; }
+    .identity-meta div { min-width: 0; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, .2); }
+    .identity-meta dt { color: #c4dcde; font-size: 10px; }
+    .identity-meta dd { margin: 5px 0 0; color: #fff; font-size: 12px; font-weight: 700; overflow-wrap: anywhere; }
+    .freeze-button, .button { min-height: 40px; padding: 0 13px; border: 1px solid transparent; border-radius: 9px; font-size: 11px; font-weight: 750; cursor: pointer; transition: .15s ease; }
+    .freeze-button { color: #173555; background: #fff; }
+    .freeze-button:hover { background: #eaf5f5; }
+    .card-hint { margin: 10px 0 0; color: #d3e6e5; font-size: 10px; line-height: 1.5; }
+    .summary-card { padding: 21px; }
+    .summary-card h2 { margin: 0 0 8px; font-size: 17px; letter-spacing: -.03em; }
+    .summary-card > p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.7; }
+    .summary-list { display: grid; gap: 10px; margin-top: 17px; }
+    .summary-row { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid rgba(26, 55, 84, .09); color: #52657b; font-size: 11px; }
+    .summary-row strong { color: #193451; text-align: right; }
+    .tab-panel[hidden] { display: none !important; }
+    .panel { margin-top: 16px; padding: 21px; }
+    .section-heading { display: flex; justify-content: space-between; align-items: flex-end; gap: 15px; margin-bottom: 16px; }
+    .section-heading h2 { margin: 0; font-size: 19px; letter-spacing: -.035em; }
+    .section-heading p { max-width: 520px; margin: 5px 0 0; color: var(--muted); font-size: 11px; line-height: 1.55; }
+    .home-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .home-item { padding: 14px; border: 1px solid rgba(26, 55, 84, .1); border-radius: 11px; background: #f3f7fa; }
+    .home-item h3 { margin: 0 0 6px; font-size: 12px; }
+    .home-item p { margin: 0; color: var(--muted); font-size: 10px; line-height: 1.6; }
+    .home-item strong { color: #193451; }
+    .vault-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .button { color: #193451; border-color: rgba(26, 55, 84, .16); background: #fff; }
+    .button:hover { background: #f3f7fa; }
+    .button.primary { color: #fff; border-color: var(--teal); background: var(--teal); }
+    .button.primary:hover { background: #0f766e; }
+    .button.danger { color: #b42332; border-color: rgba(200, 61, 84, .25); background: #fff; }
+    .button.small { min-height: 32px; padding: 0 9px; font-size: 10px; }
+    .vault-actions select { width: auto; min-width: 132px; min-height: 38px; font-size: 11px; }
+    .hidden-file { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); clip-path: inset(50%); white-space: nowrap; }
+    .filters { display: flex; flex-wrap: wrap; gap: 7px; margin: 17px 0 11px; }
+    .filter-button { padding: 7px 11px; border: 1px solid rgba(26, 55, 84, .14); border-radius: 999px; color: #52657b; background: #fff; font-size: 10px; font-weight: 700; cursor: pointer; }
+    .filter-button.active { color: #fff; border-color: var(--teal); background: var(--teal); }
+    .documents-list, .apps-list { display: grid; gap: 8px; }
+    .document-row, .app-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px; border: 1px solid rgba(26, 55, 84, .09); border-radius: 10px; background: #f3f7fa; }
+    .document-info, .app-info { min-width: 0; }
+    .document-info h3, .app-info h3 { margin: 0; font-size: 11px; line-height: 1.45; }
+    .document-info p, .app-info p { margin: 3px 0 0; color: var(--muted); font-size: 9px; line-height: 1.45; overflow-wrap: anywhere; }
+    .sample-tag, .category-tag { display: inline-block; margin-left: 5px; padding: 3px 6px; border: 1px solid rgba(21, 151, 134, .18); border-radius: 999px; color: #126f65; background: #e5f7f2; font-size: 8px; font-weight: 800; vertical-align: middle; }
+    .doc-actions, .app-actions { display: flex; flex: 0 0 auto; flex-wrap: wrap; justify-content: flex-end; gap: 5px; }
+    .empty-state { padding: 20px 12px; border: 1px dashed rgba(26, 55, 84, .2); border-radius: 10px; color: #718198; text-align: center; font-size: 11px; }
+    .doctor-visit { padding: 14px; border: 1px solid rgba(26, 55, 84, .1); border-radius: 10px; background: #f3f7fa; }
+    .doctor-visit h3 { margin: 0 0 6px; font-size: 12px; }
+    .doctor-visit p { margin: 4px 0 0; color: #52657b; font-size: 10px; line-height: 1.55; }
+    .app-form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; padding: 15px; border: 1px solid rgba(26, 55, 84, .1); border-radius: 11px; background: #fff; }
+    .app-form label { display: grid; gap: 5px; color: #52657b; font-size: 10px; font-weight: 750; }
+    .app-form input, .app-form select { min-width: 0; min-height: 39px; padding: 0 10px; border: 1px solid rgba(26, 55, 84, .17); border-radius: 8px; font-size: 11px; }
+    .app-form-bottom { display: flex; justify-content: space-between; align-items: center; grid-column: 1 / -1; gap: 12px; }
+    .check-label { display: inline-flex !important; grid-template-columns: auto 1fr; align-items: center; gap: 7px !important; }
+    .check-label input { width: 15px; min-height: 15px; accent-color: var(--teal); }
+    .app-section-title { margin: 22px 0 10px; font-size: 15px; }
+    .activity-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+    .activity-list li { padding: 10px 12px; border-left: 3px solid #8ccdc2; border-radius: 0 8px 8px 0; color: #52657b; background: #f5f8fb; font-size: 10px; }
+    .activity-list .empty { border-left-color: #cbd5e1; color: #718198; font-style: italic; }
+    .log-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 22px 0 10px; }
+    .log-header h3 { margin: 0; font-size: 15px; }
+    .bottom-nav { position: fixed; right: 0; bottom: 0; left: 0; z-index: 10; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid rgba(26, 55, 84, .13); background: rgba(255, 255, 255, .97); box-shadow: 0 -5px 20px rgba(25, 55, 80, .06); }
+    .bottom-nav button { min-height: 55px; border: 0; border-top: 3px solid transparent; color: #52657b; background: transparent; font-size: 10px; font-weight: 750; cursor: pointer; }
+    .bottom-nav button[aria-current="page"] { color: #126f65; border-top-color: var(--teal); background: #effbf8; }
+    dialog { width: min(520px, calc(100% - 28px)); max-height: 85vh; padding: 0; border: 1px solid rgba(26, 55, 84, .16); border-radius: 15px; color: #13253d; box-shadow: 0 25px 70px rgba(18, 38, 63, .28); }
+    dialog::backdrop { background: rgba(16, 35, 57, .48); backdrop-filter: blur(3px); }
+    .dialog-inner { padding: 20px; }
+    .dialog-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+    .dialog-top h2 { margin: 0; font-size: 17px; }
+    .dialog-body { margin: 14px 0; padding: 14px; border: 1px solid rgba(26, 55, 84, .1); border-radius: 9px; background: #f3f7fa; color: #52657b; font-size: 11px; line-height: 1.7; white-space: pre-wrap; }
+    .warning-label { margin: 10px 0; padding: 9px; border-radius: 8px; color: #8a3c22; background: #fff4e8; font-size: 9px; font-weight: 800; text-align: center; }
+    .record-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .record-card { padding: 15px; box-shadow: none; }
+    .record-title { display: flex; align-items: flex-start; gap: 10px; }
+    .record-icon { width: 34px; height: 34px; flex: 0 0 34px; display: grid; place-items: center; border-radius: 10px; color: #138878; background: #e9f8f4; font-size: 15px; font-weight: 800; }
+    .record-title h3 { margin: 0; font-size: 13px; }
+    .record-title p { margin: 4px 0 0; color: var(--muted); font-size: 10px; line-height: 1.5; }
+    .file-list { display: grid; gap: 7px; margin: 12px 0 0; padding: 0; list-style: none; }
+    .file-list li { padding: 8px 9px; border-radius: 8px; color: #52657b; background: #f3f7fa; font-size: 10px; overflow-wrap: anywhere; }
+    .file-list a { color: #2458d4; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+    .file-list .empty { color: #718198; font-style: italic; }
+    .upload-label { position: relative; display: inline-flex; align-items: center; margin-top: 11px; padding: 8px 10px; border: 1px solid rgba(21, 151, 134, .2); border-radius: 8px; color: #126f65; background: #f0faf7; font-size: 10px; font-weight: 750; cursor: pointer; }
+    .upload-label input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; clip-path: inset(50%); }
+    .local-hint { margin: 10px 0 0; color: #718198; font-size: 10px; line-height: 1.55; }
+    .consent-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; }
+    .consent-card { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding: 15px; box-shadow: none; }
+    .consent-card h3 { margin: 0; font-size: 12px; }
+    .consent-card p { margin: 5px 0 0; color: var(--muted); font-size: 10px; line-height: 1.5; }
+    .switch { position: relative; flex: 0 0 42px; width: 42px; height: 24px; }
+    .switch input { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+    .switch input + span { position: absolute; inset: 0; border-radius: 999px; background: #cbd5e1; cursor: pointer; transition: .15s ease; }
+    .switch input + span:before { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px #0002; content: ""; transition: .15s ease; }
+    .switch input:checked + span { background: var(--teal); }
+    .switch input:checked + span:before { transform: translateX(18px); }
+    .switch input:focus-visible + span { outline: 3px solid rgba(53, 105, 232, .55); outline-offset: 3px; }
+    .activity-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+    .activity-list li { padding: 10px 12px; border-left: 3px solid #8ccdc2; border-radius: 0 8px 8px 0; color: #52657b; background: #f5f8fb; font-size: 11px; }
+    .activity-list .empty { border-left-color: #cbd5e1; color: #718198; font-style: italic; }
+    footer { display: flex; justify-content: space-between; gap: 12px; padding: 20px 0 28px; color: #718198; font-size: 10px; }
+    footer a { color: #2458d4; font-weight: 700; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+    @media (max-width: 720px) {
+      .intro, .overview { grid-template-columns: 1fr; }
+      .intro { align-items: start; }
+      .profile-picker { max-width: none; }
+      .home-grid, .app-form { grid-template-columns: 1fr; }
+      .app-form-bottom { grid-column: auto; }
+      .document-row, .app-row { align-items: stretch; flex-direction: column; }
+      .doc-actions, .app-actions { justify-content: flex-start; }
+    }
+    @media (max-width: 520px) {
+      .wrap { width: min(100% - 26px, 480px); }
+      .container { padding-top: 30px; }
+      .topbar-inner { min-height: 62px; flex-wrap: wrap; padding: 8px 0; }
+      .brand-mark { width: 35px; height: 35px; }
+      .top-links { width: 100%; justify-content: space-between; gap: 6px; }
+      .top-links a { padding: 8px 7px; font-size: 10px; }
+      .top-profile { flex: 1; width: auto; }
+      .local-badge { display: none; }
+      .intro { gap: 15px; }
+      .identity-card, .summary-card, .panel { padding: 16px; }
+      .identity-meta { grid-template-columns: 1fr; gap: 8px; margin: 19px 0 15px; }
+      .identity-meta div { display: flex; justify-content: space-between; gap: 12px; padding-top: 8px; }
+      .identity-meta dd { margin: 0; text-align: right; }
+      .record-grid, .consent-grid { grid-template-columns: 1fr; }
+      .section-heading { align-items: flex-start; flex-direction: column; }
+      .top-links a { white-space: nowrap; }
+      .bottom-nav button { min-height: 52px; padding: 3px; font-size: 9px; }
+      footer { flex-direction: column; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *:before, *:after { transition-duration: .01ms !important; }
+    }
+  </style>
+  <link rel="stylesheet" href="portal-auth.css">
+</head>
+<body class="auth-locked" data-auth-role="citizen">
+  <div class="portal-auth-gate" id="portalAuthGate" role="dialog" aria-modal="true" aria-labelledby="portalAuthTitle">
+    <div class="portal-auth-card">
+      <div class="portal-auth-brand">Sparsh Iris · Local demo</div>
+      <h1 id="portalAuthTitle">Connect your card reader</h1>
+      <p class="portal-auth-description" id="portalAuthDescription">Connect the UNO R4, then scan your card. The portal recognizes the UID before the keypad PIN check.</p>
+      <div class="portal-auth-form">
+        <button id="portalAuthConnect" type="button">Connect UNO R4</button>
+        <button class="auth-disconnect-control" id="portalAuthDisconnect" type="button" hidden>Disconnect board</button>
+      </div>
+      <p class="portal-auth-scan-status" id="portalAuthScanStatus" role="status" aria-live="polite">Board not connected. Connect it, then scan your card.</p>
+      <section class="portal-auth-recognized" id="portalAuthRecognized" aria-live="polite" hidden>
+        <strong>Card recognized: <span id="portalAuthRecognizedName"></span></strong>
+        <span>UID: <span id="portalAuthRecognizedUid"></span></span>
+      </section>
+      <p class="portal-auth-note">Use Chrome or Edge on localhost. Close Arduino Serial Monitor or the hardware dashboard first; only one app can use the board's USB serial port at a time. Enter the PIN on the UNO keypad.</p>
+    </div>
+  </div>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="index.html">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M5 5.5h9.5A2.5 2.5 0 0 1 17 8v10.5H7.5A2.5 2.5 0 0 1 5 16V5.5Z" stroke="currentColor" stroke-width="1.7"/><path d="M8 9h6M8 12h6M8 15h4M17 8h2a2 2 0 0 1 2 2v8.5h-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        </span>
+        <span>Sparsh Iris<small>Citizen Portal</small></span>
+      </a>
+      <nav class="top-links" aria-label="Portal navigation">
+        <span class="local-badge">LOCAL PREVIEW</span>
+        <label class="sr-only" for="profileSelect">Choose a profile</label>
+        <select class="top-profile" id="profileSelect">
+          <option value="shlok">Shlok</option>
+          <option value="faazil">Faazil</option>
+          <option value="kritika">Kritika</option>
+        </select>
+        <a class="desk-link" href="business-desk.html">Business Desk</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap container">
+    <section class="overview tab-panel" id="overview" data-tab-panel="home" aria-label="Selected profile">
+      <article class="identity-card">
+        <div class="identity-top">
+          <div class="person">
+            <div class="avatar" id="avatar" aria-hidden="true">S</div>
+            <div>
+              <h2 id="profileName">Shlok</h2>
+              <p>Personal Sparsh card</p>
+            </div>
+          </div>
+          <span class="status" id="cardStatus">Not connected</span>
+        </div>
+        <dl class="identity-meta">
+          <div><dt>Card UID</dt><dd id="profileUid">53:C6:A1:11:76:00:01</dd></div>
+          <div><dt>Blood group</dt><dd>Not provided</dd></div>
+          <div><dt>Campus / organization</dt><dd>Not provided</dd></div>
+          <div><dt>Emergency contact</dt><dd>Not provided</dd></div>
+        </dl>
+        <button class="freeze-button" id="freezeButton" type="button">Freeze lost card</button>
+        <p class="card-hint" id="freezeHint">This button changes only the local preview. It cannot freeze a real card.</p>
+      </article>
+
+      <aside class="summary-card">
+        <h2 id="welcomeTitle">Welcome, Shlok</h2>
+        <p>Manage the information shown in this local portal concept. Add only fictional or non-sensitive files while exploring it.</p>
+        <div class="summary-list">
+          <div class="summary-row"><span>Profile</span><strong id="summaryName">Shlok</strong></div>
+          <div class="summary-row"><span>Connected account</span><strong>No</strong></div>
+          <div class="summary-row"><span>Changes sent online</span><strong>None</strong></div>
+        </div>
+      </aside>
+    </section>
+
+    <section class="panel tab-panel" data-tab-panel="home" aria-labelledby="profileSnapshotTitle">
+      <div class="section-heading">
+        <div>
+          <h2 id="profileSnapshotTitle">Profile snapshot</h2>
+          <p>Personal details stay blank until you add approved sample data.</p>
+        </div>
+      </div>
+      <div class="home-grid">
+        <article class="home-item"><h3>Allergies</h3><p>Not provided</p></article>
+        <article class="home-item"><h3>Health notes</h3><p>Not provided</p></article>
+        <article class="home-item"><h3>Identity documents</h3><p>Driving licence and citizen ID: <strong>Not provided</strong></p></article>
+        <article class="home-item"><h3>Emergency contact</h3><p>Not provided</p></article>
+      </div>
+    </section>
+
+    <section class="panel tab-panel" data-tab-panel="home" aria-labelledby="linkedCardsTitle">
+      <div class="section-heading">
+        <div>
+          <h2 id="linkedCardsTitle">Linked cards and phone tags</h2>
+          <p>These sample card identifiers are not connected to a reader or online account.</p>
+        </div>
+      </div>
+      <div class="home-grid">
+        <article class="home-item"><h3>Physical Sparsh card</h3><p>UID: <strong id="physicalCardUid">53:C6:A1:11:76:00:01</strong> · Not connected</p></article>
+        <article class="home-item"><h3>Phone tag</h3><p>UID: <strong>Pending</strong> · Not connected</p></article>
+      </div>
+    </section>
+
+    <section class="panel tab-panel" id="records" data-tab-panel="medical" aria-labelledby="recordsTitle" hidden>
+      <div class="section-heading">
+        <div>
+          <h2 id="recordsTitle">Medical Vault (PDFs and Paper Scans)</h2>
+          <p>Use fictional files only. Nothing is uploaded or linked to an online account.</p>
+        </div>
+        <div class="vault-actions">
+          <label class="sr-only" for="uploadCategory">Category for selected file</label>
+          <select id="uploadCategory"><option>Lab Reports</option><option>Prescriptions</option><option>Discharge Notes</option><option>ID Docs</option></select>
+          <label class="button primary" for="uploadFile">+ Upload PDF</label>
+          <input class="hidden-file" id="uploadFile" type="file" accept=".pdf,image/*" multiple>
+          <label class="button" for="scanFile">Scan Paper Record</label>
+          <input class="hidden-file" id="scanFile" type="file" accept="image/*" capture="environment">
+          <button class="button" id="loadSamples" type="button">Load Sample Records</button>
+        </div>
+      </div>
+      <div class="filters" role="group" aria-label="Filter medical documents">
+        <button class="filter-button active" type="button" data-filter="All">All</button>
+        <button class="filter-button" type="button" data-filter="Lab Reports">Lab Reports</button>
+        <button class="filter-button" type="button" data-filter="Prescriptions">Prescriptions</button>
+        <button class="filter-button" type="button" data-filter="Discharge Notes">Discharge Notes</button>
+        <button class="filter-button" type="button" data-filter="ID Docs">ID Docs</button>
+      </div>
+      <div class="documents-list" id="documentsList" aria-live="polite"></div>
+      <p class="local-hint">Every preloaded file is clearly marked fictional. Locally selected files remain in this browser session.</p>
+    </section>
+
+    <section class="panel tab-panel" data-tab-panel="medical" aria-labelledby="visitsTitle" hidden>
+      <div class="section-heading">
+        <div>
+          <h2 id="visitsTitle">Doctor visits and prescriptions</h2>
+          <p>Illustrative entries only; no diagnosis, treatment, or real medical details are included.</p>
+        </div>
+      </div>
+      <article class="doctor-visit">
+        <h3>Example visit summary <span class="sample-tag">FICTIONAL</span></h3>
+        <p>Provider: Sample clinic · Visit notes: Placeholder record for layout preview.</p>
+        <p>Prescription: No medication details supplied.</p>
+      </article>
+    </section>
+
+    <section class="panel tab-panel" id="linkedApps" data-tab-panel="apps" aria-labelledby="appsTitle" hidden>
+      <div class="section-heading">
+        <div>
+          <h2 id="appsTitle">Add external app or website</h2>
+          <p>Keep example links here for quick access. New links are kept only for this browser visit.</p>
+        </div>
+      </div>
+      <form class="app-form" id="appForm">
+        <label>App or website name<input id="appName" type="text" maxlength="60" placeholder="e.g. Sample records link" required></label>
+        <label>Website address<input id="appUrl" type="url" placeholder="https://example.com" required></label>
+        <label>Category<select id="appCategory"><option>Health</option><option>Government</option><option>Education</option><option>Other</option></select></label>
+        <div class="app-form-bottom">
+          <label class="check-label"><input id="appVisible" type="checkbox" checked> Visible to authorized desks (local preview)</label>
+          <button class="button primary" type="submit">+ Save link</button>
+        </div>
+      </form>
+      <h3 class="app-section-title">My linked apps and websites</h3>
+      <div class="apps-list" id="appsList" aria-live="polite"></div>
+    </section>
+
+    <section class="panel tab-panel" id="privacy" data-tab-panel="privacy" aria-labelledby="privacyTitle" hidden>
+      <div class="section-heading">
+        <div>
+          <h2 id="privacyTitle">Privacy and consent controls</h2>
+          <p>These settings are local examples and are not sent to any hospital, school, or service.</p>
+        </div>
+      </div>
+      <div class="consent-grid">
+        <article class="consent-card">
+          <div><h3>Emergency information opt-in</h3><p>Example preference for essential emergency details.</p></div>
+          <label class="switch"><span class="sr-only">Allow emergency information preview</span><input type="checkbox" data-consent="emergency"><span aria-hidden="true"></span></label>
+        </article>
+        <article class="consent-card">
+          <div><h3>Allow hospitals to view medical files</h3><p>Example preference for sharing selected health documents.</p></div>
+          <label class="switch"><span class="sr-only">Allow medical document preview</span><input type="checkbox" data-consent="medical"><span aria-hidden="true"></span></label>
+        </article>
+      </div>
+      <div class="log-header">
+        <h3>Recent activity log</h3>
+        <button class="button small" id="refreshLog" type="button">Refresh</button>
+      </div>
+      <ul class="activity-list" id="activityList" aria-live="polite"></ul>
+      <p class="local-hint">Example log entries are illustrative, not real scans or access events.</p>
+    </section>
+
+    <footer>
+      <span>Sparsh Iris · Citizen Portal concept</span>
+      <a href="index.html">Return to Sparsh Iris</a>
+    </footer>
+  </main>
+
+  <nav class="bottom-nav" aria-label="Citizen Portal pages">
+    <button type="button" aria-current="page" data-tab="home">Home</button>
+    <button type="button" data-tab="medical">Medical Vault</button>
+    <button type="button" data-tab="apps">Linked Apps</button>
+    <button type="button" data-tab="privacy">Privacy &amp; Log</button>
+  </nav>
+
+  <dialog id="documentDialog" aria-labelledby="documentDialogTitle">
+    <div class="dialog-inner">
+      <div class="dialog-top">
+        <h2 id="documentDialogTitle">Fictional sample document</h2>
+        <button class="button small" id="closeDialog" type="button">Close</button>
+      </div>
+      <div class="warning-label">FICTIONAL SAMPLE - NOT A VALID MEDICAL OR IDENTITY DOCUMENT</div>
+      <div class="dialog-body" id="documentDialogBody"></div>
+    </div>
+  </dialog>
+
+  <script>
+    const profiles = [
+      { id: "shlok", name: "Shlok", uid: "53:C6:A1:11:76:00:01" },
+      { id: "faazil", name: "Faazil", uid: "7D:2F:FE:03" },
+      { id: "kritika", name: "Kritika", uid: "65:B0:FE:03" }
+    ];
+    const sampleDocumentTemplates = [
+      { key: "lab", title: "Laboratory results summary", category: "Lab Reports", details: "Placeholder results only. No real test values are included.", shareWithHospital: true },
+      { key: "prescription", title: "Prescription note", category: "Prescriptions", details: "Placeholder prescription only. No medicines or instructions are provided.", shareWithHospital: true },
+      { key: "discharge", title: "Visit summary", category: "Discharge Notes", details: "A fictional visit summary with no clinical details.", shareWithHospital: false },
+      { key: "citizen-id", title: "Citizen identity card specimen", category: "ID Docs", details: "A non-valid identity specimen. No government identifiers are included.", shareWithHospital: false },
+      { key: "licence", title: "Driving licence specimen", category: "ID Docs", details: "A non-valid licence specimen. No licence number or address is included.", shareWithHospital: false }
+    ];
+    const initialApps = [
+      { id: "sample-health-link", name: "Sample health resource", url: "https://example.com/health", category: "Health", visible: true, sample: true },
+      { id: "sample-records-link", name: "Sample records resource", url: "https://example.org/records", category: "Government", visible: false, sample: true }
+    ];
+    function createSampleDocuments(profile) {
+      return sampleDocumentTemplates.map(template => ({
+        ...template,
+        id: `${profile.id}-${template.key}`,
+        title: `${profile.name} - ${template.title}`,
+        sample: true
+      }));
+    }
+    function createInitialState(profile) {
+      return {
+        frozen: false,
+        consents: { emergency: true, medical: true },
+        documents: createSampleDocuments(profile),
+        apps: initialApps.map(app => ({ ...app, id: `${profile.id}-${app.id}` })),
+        activity: [
+          { sample: true, message: "Example record opened; no real file was viewed." },
+          { sample: true, message: "Example privacy setting; no data was shared." }
+        ]
+      };
+    }
+    const states = new Map(profiles.map(profile => [profile.id, createInitialState(profile)]));
+    const profileSelect = document.getElementById("profileSelect");
+    const fileUrls = [];
+    let activeProfile = profiles[0];
+    let activeFilter = "All";
+
+    function currentState() {
+      return states.get(activeProfile.id);
+    }
+
+    function addActivity(message) {
+      currentState().activity.unshift({
+        time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+        message,
+        sample: false
+      });
+      renderActivity();
+    }
+
+    function renderActivity() {
+      const list = document.getElementById("activityList");
+      list.replaceChildren();
+      const entries = currentState().activity;
+      if (!entries.length) {
+        const empty = document.createElement("li");
+        empty.className = "empty";
+        empty.textContent = "No activity recorded in this visit.";
+        list.append(empty);
+        return;
+      }
+      entries.forEach(entry => {
+        const item = document.createElement("li");
+        item.textContent = entry.sample
+          ? `SAMPLE EVENT · ${entry.message}`
+          : `${entry.time} · ${entry.message}`;
+        list.append(item);
+      });
+    }
+
+    function makeButton(text, className, onClick) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = className;
+      button.textContent = text;
+      button.addEventListener("click", onClick);
+      return button;
+    }
+
+    function renderDocuments() {
+      const list = document.getElementById("documentsList");
+      list.replaceChildren();
+      const documents = currentState().documents.filter(document =>
+        activeFilter === "All" || document.category === activeFilter
+      );
+      if (!documents.length) {
+        const empty = document.createElement("div");
+        empty.className = "empty-state";
+        empty.textContent = "No files in this category. Load sample records or choose a local file.";
+        list.append(empty);
+        return;
+      }
+      documents.forEach(record => {
+        const row = document.createElement("article");
+        row.className = "document-row";
+
+        const info = document.createElement("div");
+        info.className = "document-info";
+        const title = document.createElement("h3");
+        title.textContent = record.title;
+        const tag = document.createElement("span");
+        tag.className = "sample-tag";
+        tag.textContent = record.sample ? "FICTIONAL SAMPLE" : "LOCAL FILE";
+        title.append(tag);
+        const metadata = document.createElement("p");
+        metadata.textContent = `${record.category} · ${record.sample ? "Fictional specimen" : "Selected in this browser"}`;
+        info.append(title, metadata);
+
+        const actions = document.createElement("div");
+        actions.className = "doc-actions";
+        actions.append(
+          makeButton("View", "button primary small", () => openDocument(record)),
+          makeButton("Download", "button small", () => downloadDocument(record)),
+          makeButton(`Hospital: ${record.shareWithHospital ? "ON" : "OFF"}`, `button small${record.shareWithHospital ? " primary" : ""}`, () => {
+            record.shareWithHospital = !record.shareWithHospital;
+            addActivity(`Changed local sharing preview for ${record.category}`);
+            renderDocuments();
+          }),
+          makeButton("Delete", "button danger small", () => {
+            currentState().documents = currentState().documents.filter(item => item.id !== record.id);
+            addActivity(`Removed ${record.category} item from this browser view`);
+            renderDocuments();
+          })
+        );
+        row.append(info, actions);
+        list.append(row);
+      });
+    }
+
+    function renderApps() {
+      const list = document.getElementById("appsList");
+      list.replaceChildren();
+      currentState().apps.forEach(app => {
+        const row = document.createElement("article");
+        row.className = "app-row";
+        const info = document.createElement("div");
+        info.className = "app-info";
+        const title = document.createElement("h3");
+        title.textContent = app.name;
+        const tag = document.createElement("span");
+        tag.className = "category-tag";
+        tag.textContent = app.category;
+        title.append(tag);
+        const url = document.createElement("p");
+        url.textContent = `${app.url} · ${app.sample ? "Example link" : "Saved in this visit"}`;
+        info.append(title, url);
+
+        const actions = document.createElement("div");
+        actions.className = "app-actions";
+        const openLink = document.createElement("a");
+        openLink.className = "button primary small";
+        openLink.href = app.url;
+        openLink.target = "_blank";
+        openLink.rel = "noopener noreferrer";
+        openLink.textContent = "Open";
+        actions.append(
+          openLink,
+          makeButton(app.visible ? "Make private" : "Share preview", "button small", () => {
+            app.visible = !app.visible;
+            addActivity(`Changed local visibility for ${app.name}`);
+            renderApps();
+          }),
+          makeButton("Delete", "button danger small", () => {
+            currentState().apps = currentState().apps.filter(item => item.id !== app.id);
+            addActivity("Removed a linked-app entry from this browser view");
+            renderApps();
+          })
+        );
+        row.append(info, actions);
+        list.append(row);
+      });
+      if (!currentState().apps.length) {
+        const empty = document.createElement("div");
+        empty.className = "empty-state";
+        empty.textContent = "No linked apps yet. Add one above.";
+        list.append(empty);
+      }
+    }
+
+    function openDocument(record) {
+      const dialog = documentElement("documentDialog");
+      documentElement("documentDialogTitle").textContent = record.title;
+      const body = documentElement("documentDialogBody");
+      body.replaceChildren();
+      body.textContent = record.sample
+        ? `Profile: ${activeProfile.name}\nUID: ${activeProfile.uid}\nCategory: ${record.category}\n\n${record.details}\n\nThis file is fictional and has no official or medical value.`
+        : `Local file: ${record.fileName}\nCategory: ${record.category}\n\nThe file remains on this device and is not uploaded.`;
+      if (!record.sample) {
+        const link = document.createElement("a");
+        link.href = record.url;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = "Open selected file";
+        body.append(document.createElement("br"), link);
+      }
+      dialog.showModal();
+    }
+
+    function documentElement(id) {
+      return window.document.getElementById(id);
+    }
+
+    function escapePdfText(value) {
+      return String(value)
+        .replace(/[^\x20-\x7E]/g, "?")
+        .replace(/[\\()]/g, "\\$&");
+    }
+
+    function createSamplePdf(document) {
+      const lines = [
+        "FICTIONAL SAMPLE - NOT FOR OFFICIAL USE",
+        `Profile: ${activeProfile.name}`,
+        `UID: ${activeProfile.uid}`,
+        `Category: ${document.category}`,
+        `Record: ${document.title}`,
+        "Placeholder only; no real medical or identity data is included."
+      ];
+      let stream = "BT\n/F1 15 Tf\n50 740 Td\n";
+      lines.forEach((line, index) => {
+        if (index === 1) stream += "/F1 11 Tf\n";
+        stream += `(${escapePdfText(line)}) Tj\n0 -28 Td\n`;
+      });
+      stream += "ET";
+      const objects = [
+        "<< /Type /Catalog /Pages 2 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>",
+        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+        `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`
+      ];
+      let pdf = "%PDF-1.4\n";
+      const offsets = [0];
+      objects.forEach((object, index) => {
+        offsets.push(pdf.length);
+        pdf += `${index + 1} 0 obj\n${object}\nendobj\n`;
+      });
+      const xrefOffset = pdf.length;
+      pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+      offsets.slice(1).forEach(offset => {
+        pdf += `${String(offset).padStart(10, "0")} 00000 n \n`;
+      });
+      pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`;
+      return new Blob([pdf], { type: "application/pdf" });
+    }
+
+    function downloadDocument(record) {
+      const url = record.sample ? URL.createObjectURL(createSamplePdf(record)) : record.url;
+      if (record.sample) fileUrls.push(url);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = record.sample
+        ? `${record.id}-fictional-sample.pdf`
+        : record.fileName;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      addActivity(`Downloaded local ${record.category} item`);
+    }
+
+    function renderProfile() {
+      const state = currentState();
+      const initial = activeProfile.name.charAt(0).toUpperCase();
+      document.getElementById("avatar").textContent = initial;
+      document.getElementById("profileName").textContent = activeProfile.name;
+      document.getElementById("welcomeTitle").textContent = `Welcome, ${activeProfile.name}`;
+      document.getElementById("summaryName").textContent = activeProfile.name;
+      document.getElementById("profileUid").textContent = activeProfile.uid;
+      document.getElementById("physicalCardUid").textContent = activeProfile.uid;
+
+      const status = document.getElementById("cardStatus");
+      status.textContent = state.frozen ? "Freeze preview active" : "Active · local";
+      status.classList.toggle("frozen", state.frozen);
+      document.getElementById("freezeButton").textContent = state.frozen ? "Undo freeze preview" : "Freeze lost card";
+      document.getElementById("freezeHint").textContent = state.frozen
+        ? "Freeze preview is active only in this browser; no card was changed."
+        : "This button changes only the local preview. It cannot freeze a real card.";
+
+      document.querySelectorAll("[data-consent]").forEach(input => {
+        input.checked = state.consents[input.dataset.consent];
+      });
+      renderDocuments();
+      renderApps();
+      renderActivity();
+    }
+
+    function setActiveTab(tabName) {
+      document.querySelectorAll("[data-tab]").forEach(button => {
+        if (button.dataset.tab === tabName) button.setAttribute("aria-current", "page");
+        else button.removeAttribute("aria-current");
+      });
+      document.querySelectorAll("[data-tab-panel]").forEach(panel => {
+        panel.hidden = panel.dataset.tabPanel !== tabName;
+      });
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    document.querySelectorAll("[data-tab]").forEach(button => {
+      button.addEventListener("click", () => setActiveTab(button.dataset.tab));
+    });
+
+    profileSelect.addEventListener("change", () => {
+      activeProfile = profiles.find(profile => profile.id === profileSelect.value) || profiles[0];
+      renderProfile();
+    });
+
+    document.getElementById("freezeButton").addEventListener("click", () => {
+      const state = currentState();
+      state.frozen = !state.frozen;
+      renderProfile();
+      addActivity(state.frozen ? "Enabled lost-card freeze preview" : "Cleared lost-card freeze preview");
+    });
+
+    document.querySelectorAll("[data-consent]").forEach(input => {
+      input.addEventListener("change", () => {
+        currentState().consents[input.dataset.consent] = input.checked;
+        addActivity(`${input.checked ? "Enabled" : "Disabled"} ${input.dataset.consent} preference preview`);
+      });
+    });
+
+    document.querySelectorAll("[data-filter]").forEach(button => {
+      button.addEventListener("click", () => {
+        activeFilter = button.dataset.filter;
+        document.querySelectorAll("[data-filter]").forEach(filter => {
+          filter.classList.toggle("active", filter === button);
+        });
+        renderDocuments();
+      });
+    });
+
+    function addLocalFiles(input, category) {
+      Array.from(input.files || []).forEach(file => {
+        const url = URL.createObjectURL(file);
+        fileUrls.push(url);
+        currentState().documents.unshift({
+          id: `local-${Date.now()}-${Math.random().toString(16).slice(2)}`,
+          title: file.name,
+          category,
+          details: "Selected locally for this browser visit.",
+          shareWithHospital: false,
+          sample: false,
+          fileName: file.name,
+          url
+        });
+        addActivity(`Selected a local file in ${category}`);
+      });
+      input.value = "";
+      renderDocuments();
+    }
+
+    document.getElementById("uploadFile").addEventListener("change", event => {
+      addLocalFiles(event.currentTarget, document.getElementById("uploadCategory").value);
+    });
+    document.getElementById("scanFile").addEventListener("change", event => {
+      addLocalFiles(event.currentTarget, document.getElementById("uploadCategory").value);
+    });
+    document.getElementById("loadSamples").addEventListener("click", () => {
+      const state = currentState();
+      const existing = new Set(state.documents.filter(document => document.sample).map(document => document.id));
+      createSampleDocuments(activeProfile).forEach(document => {
+        if (!existing.has(document.id)) state.documents.push(document);
+      });
+      activeFilter = "All";
+      document.querySelectorAll("[data-filter]").forEach(button => {
+        button.classList.toggle("active", button.dataset.filter === "All");
+      });
+      addActivity("Loaded fictional sample documents");
+      renderDocuments();
+    });
+
+    document.getElementById("appForm").addEventListener("submit", event => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      if (!form.reportValidity()) return;
+      const urlInput = document.getElementById("appUrl");
+      const parsedUrl = new URL(urlInput.value);
+      if (!["http:", "https:"].includes(parsedUrl.protocol)) {
+        urlInput.setCustomValidity("Use an http or https address.");
+        urlInput.reportValidity();
+        return;
+      }
+      urlInput.setCustomValidity("");
+      currentState().apps.push({
+        id: `app-${Date.now()}-${Math.random().toString(16).slice(2)}`,
+        name: document.getElementById("appName").value.trim(),
+        url: parsedUrl.href,
+        category: document.getElementById("appCategory").value,
+        visible: document.getElementById("appVisible").checked,
+        sample: false
+      });
+      form.reset();
+      document.getElementById("appVisible").checked = true;
+      addActivity("Added a linked app in this browser visit");
+      renderApps();
+    });
+
+    document.getElementById("refreshLog").addEventListener("click", renderActivity);
+    document.getElementById("closeDialog").addEventListener("click", () => {
+      document.getElementById("documentDialog").close();
+    });
+    document.getElementById("documentDialog").addEventListener("click", event => {
+      if (event.target === event.currentTarget) event.currentTarget.close();
+    });
+
+    window.addEventListener("beforeunload", () => {
+      fileUrls.forEach(url => URL.revokeObjectURL(url));
+    });
+
+    setActiveTab("home");
+    renderProfile();
+  </script>
+  <script src="portal-auth.js"></script>
+</body>
+</html>

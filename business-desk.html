@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fafafa">
+  <meta name="description" content="A local Sparsh Iris institutional desk concept with fictional records and role-based demo modes.">
+  <title>Business Desk | Sparsh Iris</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #13253d;
+      background: #fafafa;
+      --muted: #64758a;
+      --line: rgba(26, 55, 84, .13);
+      --teal: #159786;
+      --blue: #3569e8;
+      --surface: rgba(255, 255, 255, .94);
+    }
+    * { box-sizing: border-box; }
+    body {
+      min-width: 0;
+      min-height: 100vh;
+      margin: 0;
+      background-color: #fafafa;
+      background-image:
+        radial-gradient(75% 50% at 15% -5%, rgba(37, 99, 235, .11), transparent 60%),
+        radial-gradient(65% 45% at 88% 5%, rgba(13, 148, 136, .12), transparent 55%),
+        linear-gradient(rgba(148, 163, 184, .15) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 163, 184, .15) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 40px 40px, 40px 40px;
+    }
+    a { color: inherit; text-decoration: none; }
+    button, input { font: inherit; }
+    :focus-visible { outline: 3px solid rgba(53, 105, 232, .55); outline-offset: 3px; }
+    .wrap { width: min(1050px, calc(100% - 36px)); margin-inline: auto; }
+    .topbar { position: sticky; top: 0; z-index: 3; border-bottom: 1px solid var(--line); background: rgba(255, 255, 255, .94); box-shadow: 0 5px 24px rgba(27, 55, 78, .06); backdrop-filter: blur(14px); }
+    .topbar-inner { min-height: 68px; display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+    .brand { display: flex; align-items: center; gap: 11px; font-weight: 800; letter-spacing: -.03em; }
+    .brand-mark { width: 39px; height: 39px; display: grid; place-items: center; border: 1px solid rgba(53, 105, 232, .2); border-radius: 12px; color: var(--blue); background: #eff4ff; }
+    .brand small { display: block; margin-top: 2px; color: var(--muted); font-size: 9px; font-weight: 650; letter-spacing: .12em; text-transform: uppercase; }
+    .top-links { display: flex; align-items: center; gap: 8px; }
+    .top-links a { padding: 9px 12px; border-radius: 9px; color: #43556d; font-size: 12px; font-weight: 700; }
+    .top-links a:hover { background: #eef4f8; }
+    .top-links .hosted { color: #fff; background: var(--blue); }
+    main { padding: 38px 0 52px; }
+    .eyebrow { display: inline-flex; align-items: center; gap: 8px; padding: 7px 10px; border: 1px solid rgba(21, 151, 134, .2); border-radius: 999px; color: #138878; background: rgba(21, 151, 134, .08); font-size: 10px; font-weight: 750; letter-spacing: .1em; text-transform: uppercase; }
+    h1 { margin: 14px 0 9px; font-size: clamp(32px, 5vw, 48px); line-height: 1.05; letter-spacing: -.055em; }
+    .intro { max-width: 740px; margin: 0 0 23px; color: #586a81; font-size: 14px; line-height: 1.7; }
+    .notice { margin: 0 0 20px; padding: 12px 14px; border: 1px solid rgba(169, 121, 36, .2); border-radius: 11px; color: #70531e; background: rgba(245, 196, 93, .12); font-size: 11px; line-height: 1.6; }
+    .panel, .mode-card, .mode-info { border: 1px solid var(--line); border-radius: 15px; background: var(--surface); box-shadow: 0 10px 28px rgba(25, 55, 80, .05); }
+    .panel { padding: 22px; }
+    .panel-heading { display: flex; justify-content: space-between; align-items: flex-end; gap: 15px; margin-bottom: 16px; }
+    .panel-heading h2 { margin: 0; font-size: 19px; letter-spacing: -.035em; }
+    .panel-heading p { max-width: 500px; margin: 5px 0 0; color: var(--muted); font-size: 11px; line-height: 1.55; }
+    .mode-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; }
+    .mode-card { padding: 15px; text-align: left; cursor: pointer; transition: border-color .15s ease, box-shadow .15s ease, transform .15s ease; }
+    .mode-card:hover { transform: translateY(-1px); border-color: rgba(53, 105, 232, .38); }
+    .mode-card[aria-pressed="true"] { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(53, 105, 232, .1); }
+    .mode-card strong { display: block; margin-bottom: 5px; color: #193451; font-size: 13px; }
+    .mode-card span { display: block; color: var(--muted); font-size: 10px; line-height: 1.55; }
+    .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 17px; }
+    .fields label { display: grid; gap: 6px; color: #52657b; font-size: 10px; font-weight: 750; }
+    .fields input { min-width: 0; min-height: 40px; padding: 0 11px; border: 1px solid rgba(26, 55, 84, .17); border-radius: 8px; color: #193451; background: #fff; font-size: 12px; }
+    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; margin-top: 16px; }
+    .button { min-height: 40px; padding: 0 13px; border: 1px solid rgba(26, 55, 84, .16); border-radius: 9px; color: #193451; background: #fff; font-size: 11px; font-weight: 750; cursor: pointer; }
+    .button:hover { background: #f3f7fa; }
+    .button.primary { border-color: var(--teal); color: #fff; background: var(--teal); }
+    .button.primary:hover { background: #0f766e; }
+    .local-badge { padding: 6px 8px; border: 1px solid rgba(21, 151, 134, .18); border-radius: 999px; color: #126f65; background: #e9f8f4; font-size: 8px; font-weight: 800; white-space: nowrap; }
+    .mode-info { margin-top: 16px; padding: 18px; }
+    .mode-info h2 { margin: 0 0 7px; font-size: 17px; }
+    .mode-info p { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.6; }
+    .terminal { margin-top: 16px; }
+    .terminal-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding-bottom: 15px; border-bottom: 1px solid var(--line); }
+    .terminal-top h2 { margin: 0; font-size: 18px; }
+    .terminal-top p { margin: 5px 0 0; color: var(--muted); font-size: 10px; }
+    .scan-card { margin-top: 15px; padding: 15px; border: 1px solid rgba(26, 55, 84, .1); border-radius: 11px; background: #f3f7fa; }
+    .scan-card h3 { margin: 0 0 6px; font-size: 13px; }
+    .scan-card p { margin: 0; color: #52657b; font-size: 11px; line-height: 1.6; white-space: pre-line; }
+    .scan-card ul { display: grid; gap: 7px; margin: 10px 0 0; padding-left: 18px; color: #52657b; font-size: 11px; line-height: 1.5; }
+    .demo-audit { margin-top: 15px; padding: 15px; border: 1px solid rgba(26, 55, 84, .1); border-radius: 11px; background: #fff; }
+    .demo-audit-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .demo-audit h3 { margin: 0; font-size: 13px; }
+    .demo-audit ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+    .demo-audit li { padding: 10px; border-left: 3px solid var(--teal); border-radius: 0 8px 8px 0; color: #52657b; background: #f3f7fa; font-size: 10px; line-height: 1.55; overflow-wrap: anywhere; }
+    .demo-audit li strong { color: #193451; }
+    .demo-audit-empty { margin: 0; color: var(--muted); font-size: 10px; }
+    .override-dialog { width: min(460px, calc(100% - 28px)); padding: 0; border: 1px solid var(--line); border-radius: 15px; color: #13253d; box-shadow: 0 25px 70px rgba(18, 38, 63, .28); }
+    .override-dialog::backdrop { background: rgba(16, 35, 57, .48); backdrop-filter: blur(3px); }
+    .override-form { display: grid; gap: 13px; padding: 20px; }
+    .override-form h2 { margin: 0; font-size: 19px; }
+    .override-form > p { margin: -5px 0 0; color: var(--muted); font-size: 11px; line-height: 1.6; }
+    .override-form label { display: grid; gap: 6px; color: #52657b; font-size: 10px; font-weight: 750; }
+    .override-form input, .override-form select { min-width: 0; min-height: 40px; padding: 0 10px; border: 1px solid rgba(26, 55, 84, .17); border-radius: 8px; color: #193451; background: #fff; font: inherit; font-size: 12px; }
+    .override-warning { padding: 10px; border: 1px solid rgba(169, 121, 36, .2); border-radius: 9px; color: #70531e; background: rgba(245, 196, 93, .12); font-size: 10px; line-height: 1.55; }
+    .override-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 2px; }
+    .hardware-note { margin: 16px 0 0; padding: 12px 14px; border: 1px solid rgba(26, 55, 84, .1); border-radius: 10px; color: #52657b; background: #f3f7fa; font-size: 10px; line-height: 1.6; }
+    .hosted-note { margin: 17px 0 0; color: var(--muted); font-size: 10px; line-height: 1.6; }
+    .hosted-note a { color: #2458d4; font-weight: 750; text-decoration: underline; text-underline-offset: 2px; }
+    [hidden] { display: none !important; }
+    @media (max-width: 620px) {
+      .wrap { width: min(100% - 26px, 480px); }
+      .topbar-inner { min-height: 62px; flex-wrap: wrap; padding: 8px 0; }
+      .top-links { width: 100%; justify-content: space-between; gap: 5px; }
+      .top-links a { padding: 8px 7px; font-size: 10px; }
+      main { padding-top: 27px; }
+      .mode-grid, .fields { grid-template-columns: 1fr; }
+      .panel { padding: 16px; }
+      .panel-heading { align-items: flex-start; flex-direction: column; }
+      .terminal-top { flex-direction: column; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *:before, *:after { transition-duration: .01ms !important; }
+    }
+  </style>
+  <link rel="stylesheet" href="portal-auth.css">
+</head>
+<body class="auth-locked" data-auth-role="business">
+  <div class="portal-auth-gate" id="portalAuthGate" role="dialog" aria-modal="true" aria-labelledby="portalAuthTitle">
+    <div class="portal-auth-card">
+      <div class="portal-auth-brand">Sparsh Iris · Local demo</div>
+      <h1 id="portalAuthTitle">Portal access</h1>
+      <p class="portal-auth-description" id="portalAuthDescription">Enter the demo staff password to continue.</p>
+      <form class="portal-auth-form" id="portalAuthForm">
+        <label for="portalAuthPassword"><span id="portalAuthLabel">Staff password</span>
+          <input id="portalAuthPassword" type="password" inputmode="numeric" maxlength="8" autocomplete="current-password" required>
+        </label>
+        <p class="portal-auth-error" id="portalAuthError" aria-live="polite" hidden></p>
+        <button type="submit">Unlock Business Desk</button>
+      </form>
+      <p class="portal-auth-note">Demo-only password check. This static page does not provide production security.</p>
+    </div>
+  </div>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="index.html" aria-label="Sparsh Iris home">
+        <span class="brand-mark" aria-hidden="true">SI</span>
+        <span>Sparsh Iris<small>Institutional desk</small></span>
+      </a>
+      <nav class="top-links" aria-label="Portal navigation">
+        <a href="index.html">Home</a>
+        <a href="citizen-portal.html">Citizen Portal</a>
+        <a class="hosted" href="https://sparsh-web-4.vercel.app/business" target="_blank" rel="noopener noreferrer">Hosted Desk ↗</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <span class="eyebrow">For Clinics, Schools, Offices &amp; Checkpoints</span>
+    <h1>Business Desk</h1>
+    <p class="intro">Choose an institutional counter mode and explore a local terminal preview using fictional sample data.</p>
+    <p class="notice"><strong>Prototype only:</strong> its password prompt is a demo gate, not real authentication. This local page has no real card reader, NFC connection, or live records. Sample scans are simulated in your browser and do not verify anyone's identity. Use fictional labels only; do not enter real staff IDs.</p>
+
+    <section class="panel" id="setupPanel" aria-labelledby="setupTitle">
+      <div class="panel-heading">
+        <div>
+          <h2 id="setupTitle">Select a terminal mode</h2>
+          <p>Each mode has a distinct sample view. Nothing entered here is saved or sent online.</p>
+        </div>
+        <span class="local-badge">LOCAL DEMO</span>
+      </div>
+      <div class="mode-grid" role="group" aria-label="Institutional terminal modes">
+        <button class="mode-card" type="button" data-mode="hospital" aria-pressed="true">
+          <strong>Hospital OPD</strong>
+          <span>Preview a fictional patient check-in and medical-vault placeholder.</span>
+        </button>
+        <button class="mode-card" type="button" data-mode="emergency" aria-pressed="false">
+          <strong>Emergency Trauma ER</strong>
+          <span>Simulate a logged emergency override to reveal fictional alert details.</span>
+        </button>
+        <button class="mode-card" type="button" data-mode="school" aria-pressed="false">
+          <strong>School Gate</strong>
+          <span>Preview a fictional campus check-in without medical details.</span>
+        </button>
+        <button class="mode-card" type="button" data-mode="security" aria-pressed="false">
+          <strong>Security Verification</strong>
+          <span>Preview an identity status placeholder without exposing a full record.</span>
+        </button>
+      </div>
+      <div class="fields">
+        <label for="institution">Institution / counter name
+          <input id="institution" maxlength="60" value="Sparsh Iris Demo Desk" autocomplete="organization">
+        </label>
+        <label for="staff">Staff ID (optional)
+          <input id="staff" maxlength="40" placeholder="Demo staff ID only" autocomplete="off">
+        </label>
+      </div>
+      <div class="actions">
+        <button class="button primary" id="startButton" type="button">Lock terminal &amp; start demo</button>
+      </div>
+    </section>
+
+    <section class="panel terminal" id="terminalPanel" aria-labelledby="terminalTitle" hidden>
+      <div class="terminal-top">
+        <div>
+          <h2 id="terminalTitle">Demo terminal ready</h2>
+          <p id="terminalMeta"></p>
+        </div>
+        <span class="local-badge">SIMULATED MODE</span>
+      </div>
+      <div class="actions">
+        <button class="button primary" id="scanButton" type="button">Simulate sample card scan</button>
+        <button class="button" id="overrideButton" type="button" hidden disabled>Emergency Override</button>
+        <button class="button" id="endButton" type="button">End demo session</button>
+      </div>
+      <div class="scan-card" id="scanResult" aria-live="polite">
+        <h3>Waiting for demo scan</h3>
+        <p>No card reader is connected. Select “Simulate sample card scan” to view a clearly fictional result.</p>
+      </div>
+      <section class="demo-audit" id="auditPanel" aria-labelledby="auditTitle" hidden>
+        <div class="demo-audit-head">
+          <h3 id="auditTitle">Emergency access activity</h3>
+          <span class="local-badge">BROWSER-ONLY LOG</span>
+        </div>
+        <p class="demo-audit-empty" id="auditEmpty">No emergency access has been simulated in this session.</p>
+        <ul id="auditList" aria-live="polite"></ul>
+      </section>
+      <p class="hardware-note"><strong>Hardware integration:</strong> ESP32 USB reader and Android NFC support belong to the separate hosted service; they are not connected to this local concept page.</p>
+    </section>
+
+    <div class="mode-info">
+      <h2>Role-based counter preview</h2>
+      <p>Hospital OPD, Emergency Trauma ER, School Gate, and Security Verification are available as demo modes. The password prompt is browser-only and does not provide production access control.</p>
+    </div>
+    <p class="hosted-note">Want to try the separate hosted service instead? <a href="https://sparsh-web-4.vercel.app/business" target="_blank" rel="noopener noreferrer">Open hosted Business Desk</a>.</p>
+  </main>
+
+  <dialog class="override-dialog" id="overrideDialog" aria-labelledby="overrideTitle">
+    <form class="override-form" id="overrideForm">
+      <h2 id="overrideTitle">Emergency Override · Demo</h2>
+      <p>Use fictional details only. Confirming will reveal sample emergency information and add a simulated entry to this browser session's activity log.</p>
+      <div class="override-warning"><strong>Not real emergency access.</strong> This page has no staff authentication, medical records, or secure audit service.</div>
+      <label for="overrideStaff">Demo staff name
+        <input id="overrideStaff" name="staff" maxlength="40" placeholder="e.g. Demo Clinician" autocomplete="off" required>
+      </label>
+      <label for="overrideReason">Reason for emergency access
+        <select id="overrideReason" name="reason" required>
+          <option value="">Choose a demo reason</option>
+          <option value="Patient unable to respond">Patient unable to respond</option>
+          <option value="Time-critical emergency">Time-critical emergency</option>
+          <option value="Other demo emergency">Other demo emergency</option>
+        </select>
+      </label>
+      <div class="override-actions">
+        <button class="button" id="cancelOverride" type="button">Cancel</button>
+        <button class="button primary" type="submit">Confirm demo override</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script>
+    (() => {
+      const modes = {
+        hospital: {
+          title: "Hospital OPD",
+          sample: "Demo visitor: Sample Citizen (fictional)\nBlood group: Not provided\nAllergies: Not provided\nMedical records: Sample placeholder only"
+        },
+        emergency: {
+          title: "Emergency Trauma ER"
+        },
+        school: {
+          title: "School Gate",
+          sample: "Demo learner: Sample Student (fictional)\nCampus status: Preview only\nAttendance: Not recorded\nMedical details: Hidden in this mode"
+        },
+        security: {
+          title: "Security Verification",
+          sample: "Demo identity: Sample Visitor (fictional)\nVerification: Not performed\nCard status: Not connected\nDriving licence: Not provided"
+        }
+      };
+      const modeButtons = Array.from(document.querySelectorAll("[data-mode]"));
+      const setupPanel = document.getElementById("setupPanel");
+      const terminalPanel = document.getElementById("terminalPanel");
+      const terminalTitle = document.getElementById("terminalTitle");
+      const terminalMeta = document.getElementById("terminalMeta");
+      const scanResult = document.getElementById("scanResult");
+      const overrideButton = document.getElementById("overrideButton");
+      const overrideDialog = document.getElementById("overrideDialog");
+      const overrideForm = document.getElementById("overrideForm");
+      const auditPanel = document.getElementById("auditPanel");
+      const auditList = document.getElementById("auditList");
+      const auditEmpty = document.getElementById("auditEmpty");
+      let selectedMode = "hospital";
+      let sessionActive = false;
+      let emergencyCardScanned = false;
+
+      function showScanMessage(title, message) {
+        const heading = document.createElement("h3");
+        const paragraph = document.createElement("p");
+        heading.textContent = title;
+        paragraph.textContent = message;
+        scanResult.replaceChildren(heading, paragraph);
+      }
+
+      function showEmergencyDetails() {
+        const heading = document.createElement("h3");
+        const intro = document.createElement("p");
+        const list = document.createElement("ul");
+        heading.textContent = "Fictional emergency summary";
+        intro.textContent = "Sample details shown after the simulated override. Not for medical decisions.";
+        [
+          "Blood group: O+ (sample only; a clinician must confirm)",
+          "Drug allergy: Penicillin (sample warning; verify with reliable records)",
+          "Chronic condition: Exercise-induced asthma · inhaler (sample only)",
+          "Emergency contact: Guardian · sample contact, number not configured"
+        ].forEach((detail) => {
+          const item = document.createElement("li");
+          item.textContent = detail;
+          list.appendChild(item);
+        });
+        scanResult.replaceChildren(heading, intro, list);
+      }
+
+      function clearAuditLog() {
+        auditList.replaceChildren();
+        auditPanel.hidden = true;
+        auditEmpty.hidden = false;
+      }
+
+      modeButtons.forEach((button) => {
+        button.addEventListener("click", () => {
+          selectedMode = button.dataset.mode;
+          modeButtons.forEach((item) => item.setAttribute("aria-pressed", String(item === button)));
+        });
+      });
+
+      document.getElementById("startButton").addEventListener("click", () => {
+        const institution = document.getElementById("institution").value.trim();
+        const staff = document.getElementById("staff").value.trim();
+        const mode = modes[selectedMode];
+        terminalTitle.textContent = mode.title + " · Demo terminal ready";
+        terminalMeta.textContent = [institution || "Unnamed demo counter", staff ? "Staff: " + staff : "Staff ID not set"].join(" · ");
+        sessionActive = true;
+        emergencyCardScanned = false;
+        overrideButton.hidden = selectedMode !== "emergency";
+        overrideButton.disabled = true;
+        clearAuditLog();
+        showScanMessage("Waiting for demo scan", "No card reader is connected. Select “Simulate sample card scan” to view a clearly fictional result.");
+        setupPanel.hidden = true;
+        terminalPanel.hidden = false;
+        document.getElementById("scanButton").focus();
+      });
+
+      document.getElementById("scanButton").addEventListener("click", () => {
+        if (selectedMode === "emergency") {
+          emergencyCardScanned = true;
+          overrideButton.disabled = false;
+          showScanMessage("Fictional emergency card detected", "Protected sample details remain hidden. Use Emergency Override to simulate authorised emergency access and record the reason.");
+          overrideButton.focus();
+          return;
+        }
+        const lines = modes[selectedMode].sample.split("\n").map((line) => "<li>" + line + "</li>").join("");
+        scanResult.innerHTML = "<h3>Fictional sample result</h3><ul>" + lines + "</ul>";
+      });
+
+      overrideButton.addEventListener("click", () => {
+        if (!sessionActive || selectedMode !== "emergency" || !emergencyCardScanned) return;
+        overrideForm.reset();
+        overrideDialog.showModal();
+        document.getElementById("overrideStaff").focus();
+      });
+
+      document.getElementById("cancelOverride").addEventListener("click", () => {
+        overrideDialog.close();
+        overrideButton.focus();
+      });
+
+      overrideForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        if (!sessionActive || selectedMode !== "emergency" || !emergencyCardScanned || !overrideForm.reportValidity()) return;
+
+        const staffName = document.getElementById("overrideStaff").value.trim();
+        const reason = document.getElementById("overrideReason").value;
+        if (!staffName || !reason) return;
+
+        const entry = document.createElement("li");
+        const timestamp = new Date().toLocaleString();
+        const details = document.createElement("span");
+        const title = document.createElement("strong");
+        title.textContent = "Simulated emergency access · Sample emergency profile";
+        details.append(title, document.createTextNode(" · " + timestamp + " · Demo staff: " + staffName + " · Reason: " + reason));
+        entry.appendChild(details);
+        auditList.prepend(entry);
+        auditPanel.hidden = false;
+        auditEmpty.hidden = true;
+        showEmergencyDetails();
+        overrideDialog.close();
+        overrideButton.focus();
+      });
+
+      document.getElementById("endButton").addEventListener("click", () => {
+        sessionActive = false;
+        emergencyCardScanned = false;
+        overrideButton.hidden = true;
+        overrideButton.disabled = true;
+        clearAuditLog();
+        terminalPanel.hidden = true;
+        setupPanel.hidden = false;
+        document.getElementById("startButton").focus();
+      });
+    })();
+  </script>
+  <script src="portal-auth.js"></script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "node build-vercel.mjs",
+  "outputDirectory": "dist",
+  "rewrites": [
+    {
+      "source": "/customer.html",
+      "destination": "/citizen-portal.html"
+    },
+    {
+      "source": "/business.html",
+      "destination": "/business-desk.html"
+    }
+  ]
+}
